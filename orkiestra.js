@@ -5,6 +5,8 @@
  * Próbki instrumentów: General MIDI FluidR3 (midi-js-soundfonts); gdy się nie wczytają – syntezator zastępczy.
  */
 
+import { KOLEDY } from "./koledy.js?v=61";
+
 /* ---------------- sekcje: pozycja na scenie w każdym stylu (null = sekcja nie gra w tym stylu) ---------------- */
 export const SEKCJE = [
   { id: "skrzypce", nazwa: "Skrzypce", sf: "violin", ikona: "skrzypce", n: 6, g: 0.9, klasyka: [0.19, 0.72, 1.1], rock: [0.13, 0.72, 1.05] },
@@ -57,6 +59,7 @@ export const UTWORY = [
   { id: "piata", nazwa: "V Symfonia – motyw losu", autor: "L. van Beethoven", tempo: 108, akordy: "Cm Cm G G Ab Ab Cm Cm Cm Cm G G Ab G Cm Cm",
     mel: [r(.5), [67, .5], [67, .5], [67, .5], [63, 2], r(.5), [65, .5], [65, .5], [65, .5], [62, 2], r(.5), [68, .5], [68, .5], [68, .5], [67, 2], r(.5), [63, .5], [63, .5], [63, .5], [60, 2],
       r(.5), [67, .5], [67, .5], [67, .5], [63, 2], r(.5), [65, .5], [65, .5], [65, .5], [62, 2], r(.5), [68, .5], [68, .5], [68, .5], [67, 1], [65, 1], [63, 2], [60, 2]] },
+  ...KOLEDY,   // kolędy – melodie tradycyjne (domena publiczna)
 ];
 
 /* ---------------- akordy ---------------- */
@@ -80,8 +83,8 @@ function podMelodia(m, A, min = 3) {   // najwyższy dźwięk akordu co najmniej
 export function partytura(utwor, styl) {
   const P = {}; for (const s of SEKCJE) P[s.id] = [];
   const dodaj = (id, t, m, d, v = 1) => P[id].push({ t, m, d, v });
-  const akordy = utwor.akordy.split(/\s+/), dlugosc = akordy.length * 2, rock = styl === "rock";
-  const akordW = t => akord(akordy[Math.min(akordy.length - 1, Math.floor(t / 2))]);
+  const D = utwor.akordDl || 2, akordy = utwor.akordy.trim().split(/\s+/), dlugosc = akordy.length * D, rock = styl === "rock", trzy = D === 3;
+  const akordW = t => akord(akordy[Math.min(akordy.length - 1, Math.floor(t / D))]);
   let t = 0;
   for (const [m, d] of utwor.mel) {
     if (m != null) {
@@ -96,13 +99,13 @@ export function partytura(utwor, styl) {
     t += d;
   }
   akordy.forEach((nazwa, i) => {
-    const t0 = i * 2, A = akord(nazwa), takt = Math.floor(i / 2), poczatek = i % 2 === 0;
-    dodaj("altowki", t0, A.tony[1], 2, 0.7);
-    dodaj("wiolonczele", t0, A.pryma, 2, 0.85);
+    const t0 = i * D, A = akord(nazwa), takt = trzy ? i : Math.floor(i / 2), poczatek = trzy || i % 2 === 0;
+    dodaj("altowki", t0, A.tony[1], D, 0.7);
+    dodaj("wiolonczele", t0, A.pryma, D, 0.85);
     dodaj("kontrabasy", t0, A.pryma - 12, 0.9, 0.9);
-    dodaj("waltornie", t0, A.tony[0], 2, 0.6);
-    const arp = [A.pryma + 12, A.kwinta + 12, A.tony[1] + 12, A.kwinta + 12];
-    if (rock) for (let k = 0; k < 4; k++) A.tony.forEach(n => dodaj("fortepian", t0 + k * 0.5, n + 12, 0.45, k % 2 ? 0.5 : 0.7));
+    dodaj("waltornie", t0, A.tony[0], D, 0.6);
+    const arp = trzy ? [A.pryma + 12, A.kwinta + 12, A.tony[1] + 12, A.kwinta + 12, A.tony[0] + 12, A.kwinta + 12] : [A.pryma + 12, A.kwinta + 12, A.tony[1] + 12, A.kwinta + 12];
+    if (rock) for (let k = 0; k < D * 2; k++) A.tony.forEach(n => dodaj("fortepian", t0 + k * 0.5, n + 12, 0.45, k % 2 ? 0.5 : 0.7));
     else arp.forEach((m, k) => dodaj("fortepian", t0 + k * 0.5, m, 0.5, k ? 0.6 : 0.8));
     if (poczatek) [0, 1, 2, 0, 1, 2, 0, 1].forEach((k, j) => dodaj("harfa", t0 + j * 0.25, A.tony[k] + (j > 2 ? 12 : 0) + (j > 5 ? 12 : 0), 1, 0.6));
     if (!utwor.trabkiMelodia && t0 < dlugosc / 2 && poczatek) dodaj("trabki", t0, A.tony[2], 0.75, 0.9);
@@ -111,10 +114,13 @@ export function partytura(utwor, styl) {
     if (!utwor.kotlyOstinato && poczatek && takt % 4 === 3) for (let k = 0; k < 8; k++) dodaj("kotly", t0 + 2 + k * 0.125, A.pryma, 0.2, 0.35 + k * 0.06);
     if (poczatek && takt % 4 === 0) dodaj("talerze", t0, 0, 3, 1);
     if (rock) {
-      for (let k = 0; k < 4; k++) dodaj("bas", t0 + k * 0.5, A.pryma - 12 + (k === 3 ? 12 : 0), 0.45, k ? 0.75 : 0.95);   // ósemki na prymie
+      for (let k = 0; k < D * 2; k++) dodaj("bas", t0 + k * 0.5, A.pryma - 12 + (k === 3 ? 12 : 0), 0.45, k ? 0.75 : 0.95);   // ósemki na prymie
       // perkusja: 36 stopa, 38 werbel, 42 hi-hat, 49 crash
-      for (let k = 0; k < 4; k++) dodaj("perkusja", t0 + k * 0.5, 42, 0.25, k % 2 ? 0.45 : 0.7);
-      if (poczatek) {
+      for (let k = 0; k < D * 2; k++) dodaj("perkusja", t0 + k * 0.5, 42, 0.25, k % 2 ? 0.45 : 0.7);
+      if (trzy) {   // takt 3/4: stopa na „raz”, werbel na „dwa” i „trzy”
+        dodaj("perkusja", t0, 36, 0.5, 1); dodaj("perkusja", t0 + 1, 38, 0.5, 0.75); dodaj("perkusja", t0 + 2, 38, 0.5, 0.6);
+        if (takt % 4 === 0) dodaj("perkusja", t0, 49, 2, 0.9);
+      } else if (poczatek) {
         dodaj("perkusja", t0, 36, 0.5, 1); dodaj("perkusja", t0 + 1, 38, 0.5, 0.9);
         if (takt % 4 === 0) dodaj("perkusja", t0, 49, 2, 0.9);
       } else {
@@ -220,8 +226,9 @@ export class Orkiestra {
     tick();
   }
   stop() { this.grane = false; clearTimeout(this.timer); }
-  get takt() { return Math.floor((this.poz || 0) / 4) + 1; }
-  get takty() { return this.dlugosc / 4; }
+  get metrum() { return this.utwor?.akordDl === 3 ? 3 : 4; }
+  get takt() { return Math.floor((this.poz || 0) / this.metrum) + 1; }
+  get takty() { return Math.ceil(this.dlugosc / this.metrum); }
 
   nuta(id, e, t, d) {
     const ac = this.ac, out = this.wyjscia[id], buf = this.probki[id]?.[e.m];

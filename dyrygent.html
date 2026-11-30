@@ -182,7 +182,7 @@
 import("./lekcje/przekaznik.js?v=44").then(m => m.zglos("dyrygent", "otwarcie", {})).catch(() => {});
 // wersja w adresie: przeglądarka nie weźmie starej kopii z pamięci podręcznej po aktualizacji
 import { kamera, uruchomDlonie, rysujDlon, sztucznaDlon, wynikSymulacji } from "./dlonie.js?v=27";
-import { SEKCJE, UTWORY, sekcjeStylu, Orkiestra } from "./orkiestra.js?v=27";
+import { SEKCJE, UTWORY, sekcjeStylu, Orkiestra } from "./orkiestra.js?v=61";
 
 const $ = s => document.querySelector(s), NS = "http://www.w3.org/2000/svg";
 const svg = $("#scena"), orkiestra = new Orkiestra();
@@ -359,7 +359,8 @@ $("#btnWolniej").onclick = () => tempo(-8); $("#btnSzybciej").onclick = () => te
 /* ---------------- utwór i styl ---------------- */
 let nrUtworu = 0, styl = "klasyka";
 const wybor = $("#wyborUtworu");
-UTWORY.forEach((u, i) => wybor.append(new Option(`${u.nazwa} – ${u.autor}`, i)));
+{ const gKl = document.createElement("optgroup"), gKol = document.createElement("optgroup"); gKl.label = "🎻 Muzyka klasyczna"; gKol.label = "🎄 Kolędy";
+  UTWORY.forEach((u, i) => (u.akordDl || /kolęda|Gruber/.test(u.autor) ? gKol : gKl).append(new Option(`${u.nazwa} – ${u.autor}`, i))); wybor.append(gKl, gKol); }
 function pokazUtwor() {
   const u = UTWORY[nrUtworu];
   $("#tytulUtworu").innerHTML = ""; $("#tytulUtworu").append(u.nazwa + " ", Object.assign(document.createElement("small"), { textContent: styl === "rock" ? "· rock" : "· " + u.autor }));

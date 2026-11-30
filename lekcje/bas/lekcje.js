@@ -1,7 +1,22 @@
 /* Lekcje gitary basowej. s: struna (0=E … 3=G), f: próg (0 = pusta struna).
    Część „kroki” – zagraj wskazany dźwięk we własnym tempie. Część „rytm” – graj z metronomem na każde uderzenie.
-   Ćwiczenia są własne (bez cudzych utworów). */
+   Ćwiczenia są własne, a kolędy to melodie tradycyjne z domeny publicznej (bez tekstów). */
+import { KOLEDY } from "../../koledy.js?v=61";
 const K = (s, f, opis) => ({ s, f, opis });
+
+/* Kolędy na basie: początek melodii przeniesiony w zasięg basu (progi 0–5, widoczne także na telefonie). */
+const STR = [28, 33, 38, 43], NZ = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"], NS = ["E", "A", "D", "G"];
+function naBas(id, ile) {
+  const k = KOLEDY.find(x => x.id === id), mel = k.mel.filter(([m]) => m != null).slice(0, ile).map(([m]) => m);
+  const zm = [-24, -36, -12].find(z => mel.every(m => m + z >= 28 && m + z <= 48)) ?? -24;
+  let poz = 2;
+  return mel.map((m0, i) => {
+    const m = m0 + zm; let best = null;
+    STR.forEach((o, s) => { const f = m - o; if (f < 0 || f > 5) return; const koszt = Math.abs(f - poz) + (f === 0 ? 0.5 : 0) + s * 0.05; if (!best || koszt < best.koszt) best = { s, f, koszt }; });
+    best ??= { s: 3, f: Math.max(0, Math.min(5, m - 43)) }; if (best.f) poz = best.f;
+    return K(best.s, best.f, `${k.nazwa} – dźwięk ${i + 1}/${mel.length}: ${NZ[m % 12]} (struna ${NS[best.s]}, ${best.f ? "próg " + best.f : "pusta"})`);
+  });
+}
 export const LEKCJE = [
   { id: "struny", tytul: "Poznaj struny", ikona: "1️⃣", cel: "Nazwy czterech strun i szarpanie palcami",
     wstep: "Bas ma 4 struny: <b>E A D G</b>. Najgrubsza, najniższa – <b>E</b> – jest u góry, najbliżej twarzy. Szarp prawą dłonią nad przetwornikiem, przeciągając palec w dół przez strunę.",
@@ -36,6 +51,9 @@ export const LEKCJE = [
       ] },
       { typ: "rytm", bpm: 80, nuty: [[0, 0], [1, 2], [2, 2], [1, 2], [0, 0], [1, 2], [2, 2], [1, 2], [1, 0], [2, 2], [3, 2], [2, 2], [1, 0], [2, 2], [3, 2], [2, 2], [0, 0], [1, 2], [2, 2], [1, 2], [0, 0]], opis: "Groove w rytmie: 2× na E, 2× na A, powrót na E" },
     ] },
+  { id: "koledy", tytul: "Kolędy na basie", ikona: "🎄", cel: "Początki czterech kolęd – melodia zagrana na basie",
+    wstep: "Zagraj początki znanych kolęd: <b>Wśród nocnej ciszy</b>, <b>Lulajże, Jezuniu</b>, <b>Przybieżeli do Betlejem</b> i <b>Cicha noc</b>. Melodia jest przeniesiona niżej, w zasięg basu – graj we własnym tempie, a gdy dźwięki wejdą w palce, nuć melodię razem z basem.",
+    czesci: [{ typ: "kroki", kroki: naBas("wsrod", 10) }, { typ: "kroki", kroki: naBas("lulajze", 12) }, { typ: "kroki", kroki: naBas("przybiezeli", 11) }, { typ: "kroki", kroki: naBas("cichanoc", 14) }] },
 ];
 
 /* ---------- dźwięk: synteza szarpanej struny (Karplus–Strong) – bez próbek, działa offline ---------- */
