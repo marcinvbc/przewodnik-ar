@@ -460,7 +460,19 @@ function setupNarrator(sentences) {
 /* ---------------- router ---------------- */
 const id = new URLSearchParams(location.search).get("a");
 const found = id && ATRAKCJE.find(a => a.id === id);
-if (found) renderAttraction(found); else { renderHome(); dodajKodyQR(); }
+/* Panel główny pokazuje tylko wybrane atrakcje. Pozostałe są ukryte (nie usunięte) – działają pod swoimi adresami i kodami QR.
+   Aby przywrócić atrakcję, dopisz jej adres do listy WIDOCZNE albo ustaw POKAZ_WSZYSTKO = true. */
+const POKAZ_WSZYSTKO = false;
+const WIDOCZNE = ["dyrygent.html", "lekcje/szkielet.html", "lekcje/dzwig.html"];
+function ograniczPanel() {
+  if (POKAZ_WSZYSTKO) return;
+  const w = document.querySelector(".wrap"); if (!w) return;
+  w.querySelectorAll(".hero, .steps, .list, p.foot:not([style*='float'])").forEach(e => { e.hidden = true; e.style.display = "none"; });
+  w.querySelectorAll(":scope > a[href]").forEach(a => { if (!WIDOCZNE.includes(a.getAttribute("href"))) { a.hidden = true; a.style.display = "none"; } });
+  const ver = w.querySelector("p.foot[style*='float']"); if (ver) { ver.style.cssText = "text-align:right;opacity:.6;margin-top:14px"; w.appendChild(ver); }
+  const h = document.createElement("section"); h.className = "hero"; h.innerHTML = "<h1>Atrakcje AR</h1><p>Wybierz atrakcję. Na komputerze możesz też zeskanować kod QR telefonem.</p>"; w.prepend(h);
+}
+if (found) renderAttraction(found); else { renderHome(); ograniczPanel(); dodajKodyQR(); }
 </script>
 </body>
 </html>
