@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zdobienie pierników – Przewodnik AR</title>
+<script src="../wersja.js"></script>
+<style>
+  :root { --tlo: #123524; --panel: #fffaf0; --ink: #3a2414; --t2: #7a5a3f; --akc: #c0392b; --zloto: #e2b13c; --linia: #ead9bf; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; user-select: none; -webkit-user-select: none; }
+  body { background: radial-gradient(120% 90% at 50% 40%, #1f5136 0%, #123524 55%, #0b2116 100%); }
+  #snieg { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  #uklad { position: relative; z-index: 1; display: grid; grid-template-columns: 150px minmax(0, 1fr) 300px; grid-template-rows: auto minmax(0, 1fr); height: 100%; height: 100dvh; gap: 12px; padding: 12px; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; color: #fff; }
+  header h1 { margin: 0; font-size: 20px; flex: 1; text-shadow: 0 2px 6px #0007; }
+  header a, .btn { border: 0; border-radius: 12px; padding: 8px 13px; font: 700 13px system-ui; background: #fffaf0; color: var(--ink); cursor: pointer; text-decoration: none; box-shadow: 0 2px 8px #0004; display: inline-flex; align-items: center; gap: 6px; }
+  .btn.g { background: var(--akc); color: #fff; } .btn:active { transform: translateY(1px); }
+  .panel { background: var(--panel); border-radius: 18px; box-shadow: 0 8px 30px #0006; min-height: 0; overflow: auto; }
+  #ksztalty { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  #ksztalty h2, #narz h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--t2); margin: 2px 2px 4px; }
+  .ks { border: 2px solid transparent; background: #f6ead6; border-radius: 14px; padding: 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; font: 600 12px system-ui; color: var(--ink); }
+  .ks canvas { width: 92px; height: 92px; } .ks.wyb { border-color: var(--akc); background: #fff; box-shadow: 0 0 0 3px #c0392b33; }
+  #srodek { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; }
+  #plotno { width: min(100%, 100cqh); aspect-ratio: 1; touch-action: none; cursor: crosshair; border-radius: 50%; }
+  #srodek { container-type: size; }
+  #kursor { position: absolute; pointer-events: none; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #0006; transform: translate(-50%, -50%); display: none; }
+  #narz { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .zakl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .zakl button { border: 2px solid var(--linia); background: #fff; border-radius: 12px; padding: 7px 2px; font: 700 12px system-ui; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .zakl button span { font-size: 22px; } .zakl button.wyb { border-color: var(--akc); background: #fff3ee; }
+  .sekcja { background: #fff; border: 1px solid var(--linia); border-radius: 14px; padding: 10px; }
+  .sekcja p { margin: 0 0 8px; color: var(--t2); font-size: 12.5px; }
+  .kolory { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kol { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #0003, inset 0 -6px 10px #0002, inset 0 4px 6px #fff8; cursor: pointer; }
+  .kol.wyb { box-shadow: 0 0 0 3px var(--akc), inset 0 -6px 10px #0002, inset 0 4px 6px #fff8; }
+  .opcje { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .op { border: 2px solid var(--linia); background: #fff; border-radius: 12px; padding: 6px; cursor: pointer; display: flex; align-items: center; gap: 8px; font: 600 12px system-ui; color: var(--ink); text-align: left; }
+  .op canvas { width: 40px; height: 40px; flex: none; } .op.wyb { border-color: var(--akc); background: #fff3ee; }
+  .grub { display: flex; gap: 6px; align-items: center; } .grub button { flex: 1; }
+  label.suw { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--t2); } label.suw input { flex: 1; }
+  .akcje { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: auto; }
+  .akcje .btn { justify-content: center; box-shadow: none; border: 2px solid var(--linia); }
+  .akcje .btn.g { border-color: var(--akc); }
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #3a2414ee; color: #fff; padding: 9px 16px; border-radius: 14px; font-weight: 600; z-index: 9; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  @media (max-width: 900px) {
+    html, body { overflow: auto; height: auto; }
+    #uklad { grid-template-columns: 1fr; grid-template-rows: auto auto auto auto; height: auto; }
+    #ksztalty { flex-direction: row; overflow-x: auto; } #ksztalty h2 { display: none; } .ks canvas { width: 64px; height: 64px; }
+    #srodek { container-type: normal; } #plotno { width: min(100%, 72vh); }
+    header h1 { font-size: 16px; } header { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<canvas id="snieg"></canvas>
+<div id="uklad">
+  <header><a href="../">← Start</a><h1>🎄 Zdobienie pierników</h1><button class="btn" id="bCofnij" title="Cofnij (Ctrl+Z)">↶ Cofnij</button><button class="btn g" id="bZapisz">📸 Zapisz zdjęcie</button></header>
+  <aside class="panel" id="ksztalty"><h2>Wybierz piernik</h2></aside>
+  <main id="srodek"><canvas id="plotno"></canvas><div id="kursor"></div></main>
+  <aside class="panel" id="narz">
+    <div class="zakl" id="zakl">
+      <button data-t="lukier" class="wyb"><span>🧁</span>Lukier</button>
+      <button data-t="polewa"><span>🍯</span>Polewa</button>
+      <button data-t="posypka"><span>✨</span>Posypka</button>
+      <button data-t="ozdoba"><span>⭐</span>Ozdoby</button>
+    </div>
+    <div class="sekcja" data-p="lukier">
+      <p>Lukier w tubce – rysuj palcem lub myszą po pierniku: linie, kropki, napisy.</p>
+      <div class="kolory" id="kLukier"></div>
+      <div class="grub" style="margin-top:10px"><button class="btn" data-g="7">cienka</button><button class="btn" data-g="12">średnia</button><button class="btn" data-g="20">gruba</button></div>
+    </div>
+    <div class="sekcja" data-p="polewa" hidden>
+      <p>Polewa pokrywa cały piernik. Dotknij piernika, aby polać.</p>
+      <div class="kolory" id="kPolewa"></div>
+    </div>
+    <div class="sekcja" data-p="posypka" hidden>
+      <p>Posypka – przeciągnij po pierniku, żeby posypać.</p>
+      <div class="opcje" id="oPosypka"></div>
+      <label class="suw" style="margin-top:10px">mniej <input type="range" id="gestosc" min="2" max="14" value="6"> więcej</label>
+    </div>
+    <div class="sekcja" data-p="ozdoba" hidden>
+      <p>Ozdoby – dotknij piernika, aby położyć. Przeciągnij, aby ułożyć rządek.</p>
+      <div class="opcje" id="oOzdoba"></div>
+      <label class="suw" style="margin-top:10px">mała <input type="range" id="rozmiar" min="60" max="180" value="100"> duża</label>
+    </div>
+    <div class="akcje"><button class="btn" id="bNowy">🍪 Nowy piernik</button><button class="btn" id="bWyczysc">🧽 Zdejmij ozdoby</button></div>
+  </aside>
+</div>
+<div id="toast"></div>
+<script>
+"use strict";
+/* ================= Zdobienie pierników – własny rysunek (canvas 2D), bez zewnętrznych bibliotek ================= */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const N = 1000;                      // układ współrzędnych sceny: 1000 × 1000, środek talerza 500,500
+const R = (a, b) => a + Math.random() * (b - a);
+
+/* ---------- kształty pierników (Path2D w układzie 1000×1000, wycentrowane ok. 500,500, rozmiar ok. 640) ---------- */
+function gwiazda(cx, cy, n, ro, ri, zaokr = 0.18) {
+  const p = new Path2D(), pk = [];
+  for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, r = i % 2 ? ri : ro; pk.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  const sr = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const s0 = sr(pk[0], pk[1], zaokr); p.moveTo(...s0);
+  for (let i = 0; i < pk.length; i++) { const a = pk[i], b = pk[(i + 1) % pk.length], c = pk[(i + 2) % pk.length]; const e = sr(a, b, 1 - zaokr), f = sr(b, c, zaokr); p.lineTo(...e); p.quadraticCurveTo(...b, ...f); }
+  p.closePath(); return p;
+}
+const KSZTALTY = {
+  gwiazdka: { nazwa: "Gwiazdka", p: () => gwiazda(500, 520, 5, 340, 160, 0.16) },
+  choinka: { nazwa: "Choinka", p: () => { const p = new Path2D(); p.moveTo(500, 150);
+    p.moveTo(500, 150); p.quadraticCurveTo(470, 190, 330, 345); p.quadraticCurveTo(380, 350, 400, 345); p.quadraticCurveTo(330, 420, 255, 500); p.quadraticCurveTo(320, 510, 350, 505);
+    p.quadraticCurveTo(270, 600, 195, 680); p.quadraticCurveTo(350, 705, 445, 700); p.lineTo(440, 820); p.quadraticCurveTo(500, 840, 560, 820); p.lineTo(555, 700);
+    p.quadraticCurveTo(650, 705, 805, 680); p.quadraticCurveTo(730, 600, 650, 505); p.quadraticCurveTo(680, 510, 745, 500); p.quadraticCurveTo(670, 420, 600, 345);
+    p.quadraticCurveTo(620, 350, 670, 345); p.quadraticCurveTo(530, 190, 500, 150); p.closePath(); return p; } },
+  ludzik: { nazwa: "Ludzik", p: () => { const p = new Path2D();
+    p.moveTo(500, 140); p.bezierCurveTo(590, 140, 615, 215, 600, 265); p.bezierCurveTo(595, 285, 585, 300, 575, 310);
+    p.bezierCurveTo(640, 320, 720, 330, 770, 360); p.bezierCurveTo(810, 385, 790, 440, 745, 440); p.bezierCurveTo(700, 440, 650, 425, 615, 420);
+    p.bezierCurveTo(615, 480, 625, 540, 650, 600); p.bezierCurveTo(680, 670, 720, 740, 725, 790); p.bezierCurveTo(728, 840, 660, 860, 630, 820);
+    p.bezierCurveTo(600, 780, 560, 710, 500, 690); p.bezierCurveTo(440, 710, 400, 780, 370, 820); p.bezierCurveTo(340, 860, 272, 840, 275, 790);
+    p.bezierCurveTo(280, 740, 320, 670, 350, 600); p.bezierCurveTo(375, 540, 385, 480, 385, 420); p.bezierCurveTo(350, 425, 300, 440, 255, 440);
+    p.bezierCurveTo(210, 440, 190, 385, 230, 360); p.bezierCurveTo(280, 330, 360, 320, 425, 310); p.bezierCurveTo(415, 300, 405, 285, 400, 265);
+    p.bezierCurveTo(385, 215, 410, 140, 500, 140); p.closePath(); return p; } },
+  serce: { nazwa: "Serce", p: () => { const p = new Path2D(); p.moveTo(500, 330);
+    p.bezierCurveTo(470, 240, 380, 195, 300, 215); p.bezierCurveTo(190, 245, 160, 380, 215, 480); p.bezierCurveTo(280, 600, 430, 700, 500, 810);
+    p.bezierCurveTo(570, 700, 720, 600, 785, 480); p.bezierCurveTo(840, 380, 810, 245, 700, 215); p.bezierCurveTo(620, 195, 530, 240, 500, 330); p.closePath(); return p; } },
+  dzwonek: { nazwa: "Dzwonek", p: () => { const p = new Path2D(); p.moveTo(500, 170);
+    p.bezierCurveTo(540, 170, 555, 195, 552, 225); p.bezierCurveTo(660, 250, 690, 360, 695, 470); p.bezierCurveTo(700, 580, 730, 640, 800, 690);
+    p.bezierCurveTo(820, 705, 810, 740, 780, 740); p.lineTo(585, 740); p.bezierCurveTo(580, 800, 540, 830, 500, 830); p.bezierCurveTo(460, 830, 420, 800, 415, 740);
+    p.lineTo(220, 740); p.bezierCurveTo(190, 740, 180, 705, 200, 690); p.bezierCurveTo(270, 640, 300, 580, 305, 470); p.bezierCurveTo(310, 360, 340, 250, 448, 225);
+    p.bezierCurveTo(445, 195, 460, 170, 500, 170); p.closePath(); return p; } },
+  balwanek: { nazwa: "Bałwanek", p: () => { const p = new Path2D(); p.arc(500, 640, 200, 0, Math.PI * 2); p.moveTo(640, 360); p.arc(500, 360, 140, 0, Math.PI * 2);
+    p.moveTo(380, 255); p.rect(370, 235, 260, 30); p.rect(410, 130, 180, 115); return p; } },
+  rekawiczka: { nazwa: "Rękawiczka", p: () => { const p = new Path2D(); p.moveTo(370, 820);
+    p.lineTo(370, 690); p.bezierCurveTo(330, 640, 300, 560, 305, 470); p.bezierCurveTo(250, 460, 190, 420, 195, 350); p.bezierCurveTo(200, 290, 270, 280, 310, 330);
+    p.bezierCurveTo(330, 260, 350, 200, 420, 170); p.bezierCurveTo(520, 130, 640, 160, 680, 250); p.bezierCurveTo(720, 340, 720, 470, 690, 560);
+    p.bezierCurveTo(670, 620, 650, 660, 640, 690); p.lineTo(640, 820); p.bezierCurveTo(640, 850, 370, 850, 370, 820); p.closePath(); return p; } },
+  platek: { nazwa: "Płatek śniegu", p: () => { const p = new Path2D(); const c = [500, 500];
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 - Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), px = -sa, py = ca, L = 330, w = 52;
+      const pt = (d, o) => [c[0] + ca * d + px * o, c[1] + sa * d + py * o];
+      p.moveTo(...pt(0, -w)); p.lineTo(...pt(L - 40, -w)); p.quadraticCurveTo(...pt(L + 30, 0), ...pt(L - 40, w)); p.lineTo(...pt(0, w)); p.closePath();
+      p.moveTo(...pt(170, 0)); p.arc(...pt(200, -70), 48, 0, Math.PI * 2); p.moveTo(...pt(170, 0)); p.arc(...pt(200, 70), 48, 0, Math.PI * 2); }
+    p.moveTo(640, 500); p.arc(500, 500, 140, 0, Math.PI * 2); return p; } },
+};
+
+/* ---------- palety ---------- */
+const LUKIER = [["#ffffff", "biały"], ["#e53935", "czerwony"], ["#2e9d4f", "zielony"], ["#f48fb1", "różowy"], ["#ffd54f", "żółty"], ["#42a5f5", "niebieski"], ["#7e57c2", "fioletowy"], ["#5d3a1a", "czekoladowy"]];
+const POLEWA = [["#fbf7ee", "biała"], ["#f7c6d6", "różowa"], ["#6b3b1e", "czekoladowa"], ["#9fd8b0", "miętowa"], ["#cfe7ff", "błękitna"], ["#ffe59a", "cytrynowa"]];
+const POSYPKI = {
+  teczowa: { nazwa: "Tęczowa", kol: ["#e53935", "#ffb300", "#43a047", "#1e88e5", "#8e24aa", "#f06292"], typ: "pałeczka" },
+  swiateczna: { nazwa: "Świąteczna", kol: ["#d32f2f", "#2e7d32", "#ffffff"], typ: "pałeczka" },
+  zlota: { nazwa: "Złoty brokat", kol: ["#f6d36b", "#e2b13c", "#fff1b8"], typ: "brokat" },
+  snieg: { nazwa: "Śnieżek", kol: ["#ffffff", "#f3f7ff"], typ: "kropka" },
+  kolorowe: { nazwa: "Kolorowe kropki", kol: ["#ff5252", "#ffd740", "#69f0ae", "#40c4ff", "#e040fb"], typ: "kropka" },
+  czekoladowa: { nazwa: "Czekoladowa", kol: ["#4e2a12", "#6d3b1a", "#3b1f0d"], typ: "pałeczka" },
+};
+const OZDOBY = {
+  perlaZ: { nazwa: "Złote perełki", r: 13 }, perlaS: { nazwa: "Srebrne perełki", r: 13 }, perlaC: { nazwa: "Czerwone perełki", r: 13 },
+  serce: { nazwa: "Serduszka", r: 22 }, gwiazdka: { nazwa: "Gwiazdki", r: 26 }, drazetka: { nazwa: "Drażetki", r: 20 },
+  platek: { nazwa: "Płatki śniegu", r: 28 }, jagoda: { nazwa: "Jarzębina", r: 18 },
+};
+
+/* ---------- pomocnicze kolory ---------- */
+function rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+function zmien(h, k) { const [r, g, b] = rgb(h), f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return `rgb(${f(r)},${f(g)},${f(b)})`; }
+
+/* ---------- rysowanie: talerz + piernik (warstwa bazowa) ---------- */
+let szum = null;
+function teksturaSzumu() {
+  if (szum) return szum; const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), d = g.createImageData(256, 256);
+  for (let i = 0; i < d.data.length; i += 4) { const v = Math.random(); d.data[i] = 70; d.data[i + 1] = 35; d.data[i + 2] = 10; d.data[i + 3] = v < 0.08 ? 90 : v < 0.25 ? 35 : 0; }
+  g.putImageData(d, 0, 0); return (szum = c);
+}
+function rysujTalerz(g) {
+  g.save(); g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 40; g.shadowOffsetY = 18;
+  const t = g.createRadialGradient(470, 440, 60, 500, 500, 490); t.addColorStop(0, "#ffffff"); t.addColorStop(0.78, "#f1ece4"); t.addColorStop(0.9, "#ddd4c7"); t.addColorStop(1, "#c9bfb0");
+  g.fillStyle = t; g.beginPath(); g.arc(500, 500, 485, 0, Math.PI * 2); g.fill(); g.restore();
+  g.strokeStyle = "#c99a3b"; g.lineWidth = 6; g.beginPath(); g.arc(500, 500, 455, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = "rgba(201,154,59,.5)"; g.lineWidth = 2; g.beginPath(); g.arc(500, 500, 440, 0, Math.PI * 2); g.stroke();
+  const w = g.createRadialGradient(500, 500, 250, 500, 500, 420); w.addColorStop(0, "rgba(0,0,0,0)"); w.addColorStop(1, "rgba(120,100,70,.10)"); g.fillStyle = w; g.beginPath(); g.arc(500, 500, 420, 0, Math.PI * 2); g.fill();
+}
+function rysujPiernik(g, P) {
+  // grubość: ciemniejszy „bok” przesunięty w dół + cień na talerzu
+  g.save(); g.shadowColor = "rgba(60,30,10,.45)"; g.shadowBlur = 22; g.shadowOffsetY = 14; g.translate(0, 16); g.fillStyle = "#7a3f17"; g.fill(P); g.restore();
+  g.save(); g.translate(0, 8); g.fillStyle = "#8f4b1d"; g.fill(P); g.restore();
+  // wierzch: ciepły gradient + przypieczony brzeg + plamki przypraw
+  g.save(); g.clip(P);
+  const t = g.createRadialGradient(470, 450, 40, 500, 500, 420); t.addColorStop(0, "#d18a4a"); t.addColorStop(0.6, "#bd7238"); t.addColorStop(1, "#9a5524");
+  g.fillStyle = t; g.fillRect(0, 0, N, N);
+  g.fillStyle = g.createPattern(teksturaSzumu(), "repeat"); g.fillRect(0, 0, N, N);
+  g.lineWidth = 44; g.strokeStyle = "rgba(110,55,20,.30)"; g.filter = "blur(10px)"; g.stroke(P); g.filter = "none";
+  g.lineWidth = 6; g.strokeStyle = "rgba(255,220,170,.25)"; g.translate(-3, -4); g.stroke(P);
+  g.restore();
+}
+
+/* ---------- ozdoby: rysunki ---------- */
+function perla(g, x, y, r, kol) {
+  const [a, b, c] = { perlaZ: ["#fff6c8", "#e6b53a", "#8a6208"], perlaS: ["#ffffff", "#c9ced6", "#6b727c"], perlaC: ["#ffb3b3", "#d32f2f", "#6d0f0f"] }[kol];
+  g.save(); g.shadowColor = "rgba(50,20,0,.45)"; g.shadowBlur = r * 0.5; g.shadowOffsetY = r * 0.3;
+  const t = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r); t.addColorStop(0, a); t.addColorStop(0.45, b); t.addColorStop(1, c);
+  g.fillStyle = t; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.restore();
+  g.fillStyle = "rgba(255,255,255,.9)"; g.beginPath(); g.ellipse(x - r * 0.35, y - r * 0.4, r * 0.22, r * 0.15, -0.6, 0, Math.PI * 2); g.fill();
+}
+function ksztaltSerca(g, x, y, r) { g.beginPath(); g.moveTo(x, y + r * 0.9); g.bezierCurveTo(x - r * 1.5, y - r * 0.2, x - r * 0.6, y - r * 1.2, x, y - r * 0.4); g.bezierCurveTo(x + r * 0.6, y - r * 1.2, x + r * 1.5, y - r * 0.2, x, y + r * 0.9); g.closePath(); }
+function cukrowy(g, x, y, r, rot, kol, ksztalt) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.shadowColor = "rgba(50,20,0,.4)"; g.shadowBlur = r * 0.35; g.shadowOffsetY = r * 0.2;
+  const t = g.createLinearGradient(-r, -r, r, r); t.addColorStop(0, zmien(kol, 0.45)); t.addColorStop(0.5, kol); t.addColorStop(1, zmien(kol, -0.35)); g.fillStyle = t;
+  if (ksztalt === "serce") { ksztaltSerca(g, 0, 0, r); g.fill(); }
+  else if (ksztalt === "gwiazdka") { g.fill(gwiazda(0, 0, 5, r, r * 0.45, 0.1)); }
+  g.restore();
+  g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.ellipse(-r * 0.3, -r * 0.35, r * 0.18, r * 0.1, -0.5, 0, Math.PI * 2); g.fill(); g.restore();
+}
+function drazetka(g, x, y, r, rot, kol) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.shadowColor = "rgba(50,20,0,.45)"; g.shadowBlur = r * 0.4; g.shadowOffsetY = r * 0.25;
+  const t = g.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.05); t.addColorStop(0, zmien(kol, 0.55)); t.addColorStop(0.5, kol); t.addColorStop(1, zmien(kol, -0.4));
+  g.fillStyle = t; g.beginPath(); g.ellipse(0, 0, r, r * 0.72, 0, 0, Math.PI * 2); g.fill(); g.restore();
+  g.fillStyle = "rgba(255,255,255,.75)"; g.beginPath(); g.ellipse(x - r * 0.3, y - r * 0.3, r * 0.25, r * 0.12, -0.5, 0, Math.PI * 2); g.fill();
+}
+function platekSniegu(g, x, y, r, rot) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.shadowColor = "rgba(40,60,90,.45)"; g.shadowBlur = 5; g.shadowOffsetY = 3;
+  g.strokeStyle = "#ffffff"; g.lineCap = "round"; g.lineWidth = r * 0.16;
+  g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; const cx = Math.cos(a), sy = Math.sin(a); g.moveTo(0, 0); g.lineTo(cx * r, sy * r);
+    const m = 0.55; for (const s of [-1, 1]) { const b = a + s * 0.6; g.moveTo(cx * r * m, sy * r * m); g.lineTo(cx * r * m + Math.cos(b) * r * 0.32, sy * r * m + Math.sin(b) * r * 0.32); } }
+  g.stroke(); g.restore();
+}
+function jarzebina(g, x, y, r, rot) {
+  g.save(); g.translate(x, y); g.rotate(rot);
+  // dwa listki ostrokrzewu + trzy kuleczki
+  for (const s of [-1, 1]) { g.save(); g.rotate(s * 0.7); g.shadowColor = "rgba(0,30,0,.35)"; g.shadowBlur = 4; g.shadowOffsetY = 2; const t = g.createLinearGradient(0, 0, 0, -r * 2); t.addColorStop(0, "#1f6f3a"); t.addColorStop(1, "#4caf50"); g.fillStyle = t;
+    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(r * 0.9, -r, 0, -r * 2.1); g.quadraticCurveTo(-r * 0.9, -r, 0, 0); g.fill(); g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -2); g.lineTo(0, -r * 1.9); g.stroke(); g.restore(); }
+  g.restore();
+  for (const [dx, dy] of [[-0.45, 0.1], [0.45, 0.1], [0, 0.55]]) perla(g, x + Math.cos(rot) * dx * r - Math.sin(rot) * dy * r, y + Math.sin(rot) * dx * r + Math.cos(rot) * dy * r, r * 0.42, "perlaC");
+}
+function ozdoba(g, o) {
+  const { k, x, y, r, rot, kol } = o;
+  if (k.startsWith("perla")) return perla(g, x, y, r, k);
+  if (k === "serce") return cukrowy(g, x, y, r, rot, kol || "#e53935", "serce");
+  if (k === "gwiazdka") return cukrowy(g, x, y, r, rot, kol || "#f2c037", "gwiazdka");
+  if (k === "drazetka") return drazetka(g, x, y, r, rot, kol);
+  if (k === "platek") return platekSniegu(g, x, y, r, rot);
+  if (k === "jagoda") return jarzebina(g, x, y, r, rot);
+}
+function posypkaCzastka(g, c) {
+  g.save(); g.translate(c.x, c.y); g.rotate(c.rot);
+  if (c.typ === "pałeczka") { g.shadowColor = "rgba(40,15,0,.35)"; g.shadowBlur = 2; g.shadowOffsetY = 1.5; g.fillStyle = c.kol; g.beginPath(); g.roundRect(-c.d, -3.6, c.d * 2, 7.2, 3.6); g.fill(); g.shadowColor = "transparent"; g.fillStyle = "rgba(255,255,255,.45)"; g.fillRect(-c.d * 0.7, -2.4, c.d * 1.2, 1.8); }
+  else if (c.typ === "brokat") { g.fillStyle = c.kol; g.globalAlpha = 0.95; g.beginPath(); g.moveTo(0, -c.d); g.lineTo(c.d * 0.35, 0); g.lineTo(0, c.d); g.lineTo(-c.d * 0.35, 0); g.closePath(); g.fill(); if (c.d > 4) { g.fillStyle = "#fffbe6"; g.beginPath(); g.arc(0, 0, 1.2, 0, 7); g.fill(); } }
+  else { g.shadowColor = "rgba(40,15,0,.3)"; g.shadowBlur = 2; g.shadowOffsetY = 1; const t = g.createRadialGradient(-1, -1, 0.5, 0, 0, c.d); t.addColorStop(0, "#fff"); t.addColorStop(0.35, c.kol); t.addColorStop(1, zmien(c.kol, -0.25)); g.fillStyle = t; g.beginPath(); g.arc(0, 0, c.d, 0, 7); g.fill(); }
+  g.restore();
+}
+function sciezkaGladka(g, pts) {
+  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+  if (pts.length === 1) { g.lineTo(pts[0][0] + 0.01, pts[0][1]); return; }
+  for (let i = 1; i < pts.length - 1; i++) { const m = [(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2]; g.quadraticCurveTo(pts[i][0], pts[i][1], m[0], m[1]); }
+  const z = pts[pts.length - 1]; g.lineTo(z[0], z[1]);
+}
+function lukier(g, op) {
+  const { pts, kol, w } = op; g.save(); g.lineCap = g.lineJoin = "round";
+  sciezkaGladka(g, pts);
+  g.shadowColor = "rgba(60,25,5,.45)"; g.shadowBlur = w * 0.5; g.shadowOffsetY = w * 0.25; g.strokeStyle = zmien(kol, -0.12); g.lineWidth = w; g.stroke();
+  g.shadowColor = "transparent"; g.strokeStyle = kol; g.lineWidth = w * 0.72; g.stroke();
+  g.translate(-w * 0.14, -w * 0.18); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = w * 0.24; g.stroke();
+  g.restore();
+}
+function polewa(g, op, P) {
+  const b = granice(P), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, s = 0.9;
+  g.save(); g.translate(cx, cy); g.scale(s, s); g.translate(-cx, -cy);
+  g.shadowColor = "rgba(60,25,5,.35)"; g.shadowBlur = 10; g.shadowOffsetY = 5; g.fillStyle = op.kol; g.fill(P); g.shadowColor = "transparent";
+  g.clip(P); const t = g.createLinearGradient(b[0], b[1], b[2], b[3]); t.addColorStop(0, "rgba(255,255,255,.45)"); t.addColorStop(0.35, "rgba(255,255,255,0)"); t.addColorStop(1, "rgba(0,0,0,.12)"); g.fillStyle = t; g.fillRect(0, 0, N, N);
+  g.lineWidth = 14; g.strokeStyle = zmien(op.kol, -0.15); g.globalAlpha = 0.5; g.stroke(P); g.restore();
+}
+const _gr = new Map();
+function granice(P) {   // przybliżone granice ścieżki (próbkowanie isPointInPath na siatce)
+  if (_gr.has(P)) return _gr.get(P); const c = document.createElement("canvas").getContext("2d"); let x0 = N, y0 = N, x1 = 0, y1 = 0;
+  for (let y = 0; y < N; y += 10) for (let x = 0; x < N; x += 10) if (c.isPointInPath(P, x, y)) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const b = [x0, y0, x1, y1]; _gr.set(P, b); return b;
+}
+
+/* ---------- stan i warstwy ---------- */
+const plotno = $("#plotno"), ctx = plotno.getContext("2d");
+const baza = document.createElement("canvas"), ozd = document.createElement("canvas");
+let S = { ksztalt: "ludzik", narz: "lukier", lukier: "#ffffff", grub: 12, polewa: POLEWA[0][0], posypka: "teczowa", ozdoba: "perlaZ", ops: [], biezacy: null };
+let P = KSZTALTY[S.ksztalt].p(), skala = 1, dpr = 1;
+
+function rozmiar() {
+  dpr = Math.min(2, devicePixelRatio || 1); const r = plotno.getBoundingClientRect(), px = Math.max(300, Math.round(r.width * dpr));
+  for (const c of [plotno, baza, ozd]) { c.width = c.height = px; } skala = px / N; rysujBaze(); przebuduj();
+}
+function rysujBaze() { const g = baza.getContext("2d"); g.setTransform(skala, 0, 0, skala, 0, 0); g.clearRect(0, 0, N, N); rysujTalerz(g); rysujPiernik(g, P); }
+function rysujOp(g, op) {
+  g.save(); if (op.t !== "polewa") g.clip(P);
+  if (op.t === "lukier") lukier(g, op); else if (op.t === "polewa") polewa(g, op, P);
+  else if (op.t === "posypka") op.cz.forEach(c => posypkaCzastka(g, c)); else if (op.t === "ozdoba") op.el.forEach(o => ozdoba(g, o));
+  g.restore();
+}
+function przebuduj() { const g = ozd.getContext("2d"); g.setTransform(skala, 0, 0, skala, 0, 0); g.clearRect(0, 0, N, N); S.ops.forEach(op => rysujOp(g, op)); odswiez(); }
+let ramka = 0;
+function odswiez() { if (ramka) return; ramka = requestAnimationFrame(() => { ramka = 0; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, plotno.width, plotno.height); ctx.drawImage(baza, 0, 0); ctx.drawImage(ozd, 0, 0);
+  if (S.biezacy) { ctx.setTransform(skala, 0, 0, skala, 0, 0); rysujOp(ctx, S.biezacy); } }); }
+function zatwierdz(op) { S.ops.push(op); const g = ozd.getContext("2d"); g.setTransform(skala, 0, 0, skala, 0, 0); rysujOp(g, op); S.biezacy = null; odswiez(); zapiszStan(); }
+
+/* ---------- wskaźnik ---------- */
+const naScene = e => { const r = plotno.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * N, (e.clientY - r.top) / r.height * N]; };
+function wPierniku(x, y) { ctx.save(); ctx.setTransform(skala, 0, 0, skala, 0, 0); const w = ctx.isPointInPath(P, x * skala, y * skala); ctx.restore(); return w; }   // punkt w pikselach płótna, ścieżka w skali sceny
+let wcisniety = false, ostatni = null;
+function posyp(x, y, op) {
+  const m = POSYPKI[S.posypka], n = +$("#gestosc").value, rr = 34 + n * 2;
+  for (let i = 0; i < n; i++) { const a = R(0, Math.PI * 2), d = Math.sqrt(Math.random()) * rr, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+    if (!wPierniku(px, py)) continue; op.cz.push({ x: px, y: py, rot: R(0, Math.PI), kol: m.kol[Math.floor(Math.random() * m.kol.length)], typ: m.typ, d: m.typ === "pałeczka" ? R(8, 12) : m.typ === "brokat" ? R(4, 8) : R(4, 6.5) }); }
+}
+function poloz(x, y, op) {
+  const o = OZDOBY[S.ozdoba], sk = +$("#rozmiar").value / 100, r = o.r * sk * R(0.92, 1.08);
+  const ost = op.el[op.el.length - 1]; if (ost && Math.hypot(ost.x - x, ost.y - y) < r * 2.1) return;   // rządek: odstęp ≈ średnica
+  if (!wPierniku(x, y)) return;
+  const kolD = ["#e53935", "#fdd835", "#43a047", "#1e88e5", "#fb8c00", "#8e24aa", "#ec407a"];
+  op.el.push({ k: S.ozdoba, x, y, r, rot: S.ozdoba === "platek" || S.ozdoba === "drazetka" || S.ozdoba === "jagoda" ? R(0, Math.PI * 2) : R(-0.35, 0.35), kol: S.ozdoba === "drazetka" ? kolD[Math.floor(Math.random() * kolD.length)] : S.ozdoba === "gwiazdka" ? ["#f2c037", "#ffffff", "#e53935"][op.el.length % 3] : null });
+}
+plotno.addEventListener("pointerdown", e => {
+  const [x, y] = naScene(e); plotno.setPointerCapture(e.pointerId); wcisniety = true; ostatni = [x, y];
+  if (S.narz === "lukier") S.biezacy = { t: "lukier", kol: S.lukier, w: S.grub, pts: [[x, y]] };
+  else if (S.narz === "polewa") { if (wPierniku(x, y)) { const i = S.ops.findIndex(o => o.t === "polewa"); if (i >= 0) S.ops.splice(i, 1); S.ops.unshift({ t: "polewa", kol: S.polewa }); przebuduj(); zapiszStan(); toast("Polane! 🍯"); } wcisniety = false; }
+  else if (S.narz === "posypka") { S.biezacy = { t: "posypka", cz: [] }; posyp(x, y, S.biezacy); }
+  else if (S.narz === "ozdoba") { S.biezacy = { t: "ozdoba", el: [] }; poloz(x, y, S.biezacy); }
+  odswiez();
+});
+plotno.addEventListener("pointermove", e => {
+  const [x, y] = naScene(e); pokazKursor(e);
+  if (!wcisniety || !S.biezacy) return;
+  if (S.narz === "lukier") { const p = S.biezacy.pts, z = p[p.length - 1]; if (Math.hypot(z[0] - x, z[1] - y) > 3) p.push([x, y]); }
+  else if (S.narz === "posypka") { if (Math.hypot(ostatni[0] - x, ostatni[1] - y) > 10) { posyp(x, y, S.biezacy); ostatni = [x, y]; } }
+  else if (S.narz === "ozdoba") poloz(x, y, S.biezacy);
+  odswiez();
+});
+const koniec = () => { if (!wcisniety) return; wcisniety = false; const b = S.biezacy; if (!b) return;
+  if ((b.t === "lukier" && b.pts.length) || (b.t === "posypka" && b.cz.length) || (b.t === "ozdoba" && b.el.length)) zatwierdz(b); else { S.biezacy = null; odswiez(); } };
+plotno.addEventListener("pointerup", koniec); plotno.addEventListener("pointercancel", koniec);
+plotno.addEventListener("pointerleave", () => { $("#kursor").style.display = "none"; });
+function pokazKursor(e) {
+  const k = $("#kursor"), r = plotno.getBoundingClientRect(), sr = $("#srodek").getBoundingClientRect(), s = r.width / N;
+  const d = S.narz === "lukier" ? S.grub : S.narz === "posypka" ? (34 + +$("#gestosc").value * 2) * 2 : S.narz === "ozdoba" ? OZDOBY[S.ozdoba].r * 2 * +$("#rozmiar").value / 100 : 0;
+  if (!d || e.pointerType === "touch") { k.style.display = "none"; return; }
+  k.style.display = "block"; k.style.width = k.style.height = d * s + "px"; k.style.left = e.clientX - sr.left + "px"; k.style.top = e.clientY - sr.top + "px";
+  k.style.borderColor = S.narz === "lukier" ? S.lukier : "#fff";
+}
+
+/* ---------- interfejs ---------- */
+function miniatura(c, rys, rozm = 92) { c.width = c.height = rozm * 2; const g = c.getContext("2d"); g.scale(c.width / N, c.width / N); rys(g); }
+function zbudujUI() {
+  const kk = $("#ksztalty");
+  for (const [id, k] of Object.entries(KSZTALTY)) {
+    const b = document.createElement("button"); b.className = "ks" + (id === S.ksztalt ? " wyb" : ""); b.dataset.k = id; const c = document.createElement("canvas");
+    miniatura(c, g => { const p = k.p(); g.translate(60, 40); g.scale(0.88, 0.88); rysujPiernik(g, p); }); b.append(c, k.nazwa); kk.appendChild(b);
+    b.onclick = () => { if (id === S.ksztalt) return; S.ksztalt = id; P = k.p(); S.ops = []; $$(".ks").forEach(x => x.classList.toggle("wyb", x === b)); rysujBaze(); przebuduj(); zapiszStan(); };
+  }
+  const kolory = (el, lista, klucz) => lista.forEach(([h, n]) => { const d = document.createElement("button"); d.className = "kol" + (S[klucz] === h ? " wyb" : ""); d.style.background = h; d.title = n; d.setAttribute("aria-label", n);
+    d.onclick = () => { S[klucz] = h; el.querySelectorAll(".kol").forEach(x => x.classList.toggle("wyb", x === d)); }; el.appendChild(d); });
+  kolory($("#kLukier"), LUKIER, "lukier"); kolory($("#kPolewa"), POLEWA, "polewa");
+  for (const [id, m] of Object.entries(POSYPKI)) { const b = document.createElement("button"); b.className = "op" + (id === S.posypka ? " wyb" : ""); const c = document.createElement("canvas");
+    miniatura(c, g => { g.fillStyle = "#c27a3e"; g.beginPath(); g.arc(500, 500, 470, 0, 7); g.fill(); g.scale(4, 4); for (let i = 0; i < 26; i++) posypkaCzastka(g, { x: R(35, 215), y: R(35, 215), rot: R(0, 3), kol: m.kol[i % m.kol.length], typ: m.typ, d: m.typ === "pałeczka" ? 9 : m.typ === "brokat" ? 8 : 6 }); }, 40);
+    b.append(c, m.nazwa); b.onclick = () => { S.posypka = id; $$("#oPosypka .op").forEach(x => x.classList.toggle("wyb", x === b)); }; $("#oPosypka").appendChild(b); }
+  for (const [id, o] of Object.entries(OZDOBY)) { const b = document.createElement("button"); b.className = "op" + (id === S.ozdoba ? " wyb" : ""); const c = document.createElement("canvas");
+    miniatura(c, g => { g.fillStyle = "#c27a3e"; g.beginPath(); g.arc(500, 500, 470, 0, 7); g.fill(); const r = id.startsWith("perla") ? 170 : id === "jagoda" ? 170 : 260; ozdoba(g, { k: id, x: 500, y: id === "jagoda" ? 560 : 500, r, rot: 0.2, kol: id === "drazetka" ? "#1e88e5" : null }); }, 40);
+    b.append(c, o.nazwa); b.onclick = () => { S.ozdoba = id; $$("#oOzdoba .op").forEach(x => x.classList.toggle("wyb", x === b)); }; $("#oOzdoba").appendChild(b); }
+  $$("#zakl button").forEach(b => b.onclick = () => { S.narz = b.dataset.t; $$("#zakl button").forEach(x => x.classList.toggle("wyb", x === b)); $$(".sekcja").forEach(s => s.hidden = s.dataset.p !== S.narz); });
+  $$(".grub button").forEach(b => { b.classList.toggle("g", +b.dataset.g === S.grub); b.onclick = () => { S.grub = +b.dataset.g; $$(".grub button").forEach(x => x.classList.toggle("g", x === b)); }; });
+  $("#bCofnij").onclick = cofnij; $("#bWyczysc").onclick = () => { if (!S.ops.length) return; S.ops = []; przebuduj(); zapiszStan(); toast("Piernik jak nowy"); };
+  $("#bNowy").onclick = () => { const id = Object.keys(KSZTALTY); const i = (id.indexOf(S.ksztalt) + 1) % id.length; $$(".ks")[i].click(); };
+  $("#bZapisz").onclick = zapiszZdjecie;
+  addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); cofnij(); } });
+}
+function cofnij() { if (!S.ops.length) return; S.ops.pop(); przebuduj(); zapiszStan(); }
+function zapiszZdjecie() {
+  const c = document.createElement("canvas"); c.width = c.height = 1200; const g = c.getContext("2d");
+  const t = g.createRadialGradient(600, 560, 100, 600, 600, 850); t.addColorStop(0, "#1f5136"); t.addColorStop(1, "#0b2116"); g.fillStyle = t; g.fillRect(0, 0, 1200, 1200);
+  g.drawImage(plotno, 100, 70, 1000, 1000); g.fillStyle = "#fffaf0"; g.font = "700 38px system-ui, sans-serif"; g.textAlign = "center"; g.fillText("Mój piernik 🎄 " + new Date().toLocaleDateString("pl-PL"), 600, 1140);
+  c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `piernik-${KSZTALTY[S.ksztalt].nazwa.toLowerCase().replace(/\s+/g, "-")}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); toast("Zapisano zdjęcie piernika 📸"); }, "image/png");
+}
+let tt = 0; function toast(t) { const el = $("#toast"); el.textContent = t; el.style.opacity = 1; clearTimeout(tt); tt = setTimeout(() => el.style.opacity = 0, 1800); }
+function zapiszStan() { try { localStorage.setItem("pierniki", JSON.stringify({ k: S.ksztalt, ops: S.ops })); } catch {} }
+function wczytajStan() { try { const d = JSON.parse(localStorage.getItem("pierniki") || "null"); if (d && KSZTALTY[d.k]) { S.ksztalt = d.k; S.ops = d.ops || []; P = KSZTALTY[S.ksztalt].p(); } } catch {} }
+
+/* ---------- śnieg w tle ---------- */
+(function snieg() {
+  const c = $("#snieg"), g = c.getContext("2d"); let W, H; const f = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: R(1, 3.2), v: R(0.02, 0.07), d: R(0, 6) }));
+  const roz = () => { W = c.width = innerWidth; H = c.height = innerHeight; }; roz(); addEventListener("resize", roz);
+  const ruch = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  (function klatka(t) { g.clearRect(0, 0, W, H); g.fillStyle = "rgba(255,255,255,.75)"; for (const p of f) { if (!ruch) { p.y += p.v / 60; if (p.y > 1.02) p.y = -0.02; } const x = (p.x + Math.sin(t / 2500 + p.d) * 0.01) * W; g.beginPath(); g.arc(x, p.y * H, p.r, 0, 7); g.fill(); } requestAnimationFrame(klatka); })(0);
+})();
+
+wczytajStan(); zbudujUI();
+new ResizeObserver(rozmiar).observe(plotno); rozmiar();
+window.__pierniki = { S, zatwierdz, przebuduj, KSZTALTY };
+</script>
+</body>
+</html>

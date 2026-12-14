@@ -211,6 +211,8 @@ function renderHome() {
       <span style="font-size:28px">🎸</span><span><b>Gitara basowa AR</b><br><small style="opacity:.8">Bas na obrazie z kamery: lewa dłoń dociska progi, prawa szarpie struny – 5 lekcji od strun do pierwszego groove'u, metronom i wolna gra · 🎄 kolędy na basie</small></span></a>
     <a href="lekcje/dzwig.html" style="display:flex;gap:12px;align-items:center;text-decoration:none;background:#3b3a1e;color:#fff;border-radius:16px;padding:14px 16px;margin-top:10px">
       <span style="font-size:28px">🏗</span><span><b>Operator żurawia wieżowego</b><br><small style="opacity:.8">Widok z kabiny: joysticki, przełączniki, STOP awaryjny; zaczep, unieś i przenieś ładunki do stref – z kołysaniem i ogranicznikiem udźwigu</small></span></a>
+    <a href="lekcje/pierniki.html" style="display:flex;gap:12px;align-items:center;text-decoration:none;background:#7a2e1f;color:#fff;border-radius:16px;padding:14px 16px;margin-top:10px">
+      <span style="font-size:28px">🍪</span><span><b>Zdobienie pierników 🎄</b><br><small style="opacity:.8">Wybierz kształt i udekoruj: lukier w tubce, polewa, kolorowe posypki, złote perełki, serduszka i płatki śniegu – zapisz zdjęcie</small></span></a>
   </div>`;
 }
 
@@ -463,7 +465,7 @@ const found = id && ATRAKCJE.find(a => a.id === id);
 /* Panel główny pokazuje tylko wybrane atrakcje. Pozostałe są ukryte (nie usunięte) – działają pod swoimi adresami i kodami QR.
    Aby przywrócić atrakcję, dopisz jej adres do listy WIDOCZNE albo ustaw POKAZ_WSZYSTKO = true. */
 const POKAZ_WSZYSTKO = true;
-const WIDOCZNE = ["dyrygent.html", "lekcje/szkielet.html", "lekcje/dzwig.html"];
+const WIDOCZNE = ["dyrygent.html", "lekcje/szkielet.html", "lekcje/dzwig.html", "lekcje/pierniki.html"];
 function ograniczPanel() {
   if (POKAZ_WSZYSTKO) return;
   const w = document.querySelector(".wrap"); if (!w) return;
