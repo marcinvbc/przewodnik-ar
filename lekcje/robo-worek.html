@@ -223,11 +223,11 @@ function napis(x, y, txt, kol) { iskry.push({ x, y, txt, kol, t: performance.now
 let celX = 0.5, celY = 0.62;          // cel worka (ułamki ekranu)
 const RAM = { q1: -1.75, q2: -0.6 };   // kąty bezwzględne: ramię i przedramię
 const katR = d => Math.atan2(Math.sin(d), Math.cos(d));
-function geomRamienia() { const sx = W / 2, sy = H - Math.max(34, M * 0.13), L = 0.5 * Math.hypot(0.46 * W, H * 0.66) * 1.05; return { sx, sy, L1: L, L2: L * 0.94, b: Math.max(14, M * 0.035) }; }
+function geomRamienia() { const sx = W / 2, sy = H - Math.max(26, M * 0.1), L = 0.5 * Math.hypot(0.44 * W, H * 0.5) * 1.02; return { sx, sy, L1: L, L2: L * 0.94, b: Math.max(10, M * 0.026) }; }
 function fk() { const A = geomRamienia(), ex = A.sx + Math.cos(RAM.q1) * A.L1, ey = A.sy + Math.sin(RAM.q1) * A.L1; return { A, ex, ey, wx: ex + Math.cos(RAM.q2) * A.L2, wy: ey + Math.sin(RAM.q2) * A.L2 }; }
-function geomWorka() { const s = M * 0.2, f = fk(); return { s, x: f.wx, y: f.wy, f }; }
+function geomWorka() { const s = M * 0.155, f = fk(); return { s, x: f.wx, y: f.wy, f }; }
 function krokRamienia(dt) {
-  const A = geomRamienia(), s = M * 0.2;
+  const A = geomRamienia(), s = M * 0.155;
   const tx = Math.max(0.05, Math.min(0.95, celX)) * W, ty = Math.max(H * 0.16, Math.min(H - s * 0.9 - 10, celY * H));
   let dx = tx - A.sx, dy = ty - A.sy, d = Math.hypot(dx, dy); const dmax = A.L1 + A.L2 - 2, dmin = Math.abs(A.L1 - A.L2) + A.L1 * 0.25;
   if (d > dmax) { dx *= dmax / d; dy *= dmax / d; d = dmax; } if (d < dmin) { dx *= dmin / d; dy *= dmin / d; d = dmin; }
@@ -235,7 +235,7 @@ function krokRamienia(dt) {
   const roz = [a - b, a + b].map(q1 => { const ex = A.sx + Math.cos(q1) * A.L1, ey = A.sy + Math.sin(q1) * A.L1; return { q1, q2: Math.atan2(A.sy + dy - ey, A.sx + dx - ex), ey }; }).filter(r => r.ey < A.sy + 5);
   if (!roz.length) return;
   const koszt = r => Math.abs(katR(r.q1 - RAM.q1)) + Math.abs(katR(r.q2 - RAM.q2)) + (r.ey > A.sy - A.L1 * 0.15 ? 2.5 : 0);
-  roz.sort((p, q) => koszt(p) - koszt(q)); const r = roz[0], wmax = 5.2;   // rad/s – silniki przegubów
+  roz.sort((p, q) => koszt(p) - koszt(q)); const r = roz[0], wmax = 6;   // rad/s – silniki przegubów
   for (const k of ["q1", "q2"]) { const dd = katR(r[k] - RAM[k]); RAM[k] += Math.max(-wmax * dt, Math.min(wmax * dt, dd * Math.min(1, 12 * dt))); }
 }
 function ogniwo(x1, y1, x2, y2, s1, s2) {
@@ -331,7 +331,7 @@ function petla(now) {
       const s = M * ROZM[p.roz].s * (p.typ === "zloto" ? 1.05 : 1), x = xPrezentu(p);
       // łapanie: prezent wchodzi w otwór worka
       const rel = p.y - (wk.y - wk.s * 0.12);   // wysokość względem otworu worka
-      if (!p.zlapany && p.rel != null && p.rel <= 0 && rel > -wk.s * 0.05 && rel < wk.s * 0.35 && Math.abs(x - wk.x) < wk.s * 0.6) { p.zlapany = true; lap(p, x); }
+      if (!p.zlapany && p.rel != null && p.rel <= 0 && rel > -wk.s * 0.05 && rel < wk.s * 0.35 && Math.abs(x - wk.x) < wk.s * 0.66) { p.zlapany = true; lap(p, x); }
       p.rel = rel;
       if (!p.zlapany) paczka(p, x, p.y, s);
     }
