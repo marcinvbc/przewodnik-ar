@@ -62,7 +62,7 @@ export function kanal(nazwa, h, ja) {
   const temat = PREFIKS + String(nazwa).replace(/[^A-Za-z0-9_-]/g, "_"), widziani = new Map(), zdarzenia = new Set(h.zdarzenia || []);
   let ostatniaLista = "", gotowy = false;
   const obecni = () => { const t = Date.now(); for (const [k, v] of widziani) if (t - v.t > 10000) widziani.delete(k); return [ja, ...[...widziani.values()].map(v => v.kto)].sort((a, b) => (a.od || 0) - (b.od || 0)); };
-  const zglosObecnosc = () => { const l = obecni(), s = l.map(x => x.uid + x.nick).join("|"); if (s !== ostatniaLista) { ostatniaLista = s; h.onPresence?.(l); } };
+  const zglosObecnosc = () => { const l = obecni(), s = l.map(x => x.uid + x.nick + (x.druzyna || "") + (x.zespol || "")).join("|"); if (s !== ostatniaLista) { ostatniaLista = s; h.onPresence?.(l); } };
   const odbierz = tekst => {
     let m; try { m = JSON.parse(tekst); } catch { return; } if (!m || m.od === ja.uid) return;
     if (m.ev === "__jestem") { const nowy = !widziani.has(m.od); widziani.set(m.od, { kto: m.p, t: Date.now() }); zglosObecnosc(); if (nowy) wyslijSur("__jestem", ja); return; }
