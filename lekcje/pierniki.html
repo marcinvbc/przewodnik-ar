@@ -42,6 +42,10 @@
   .akcje { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: auto; }
   .akcje .btn { justify-content: center; box-shadow: none; border: 2px solid var(--linia); }
   .akcje .btn.g { border-color: var(--akc); }
+  #dlonieWarstwa { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8; }
+  #podglad { position: fixed; left: 12px; bottom: 12px; width: 180px; border-radius: 12px; transform: scaleX(-1); z-index: 7; opacity: .85; box-shadow: 0 4px 16px #0007; border: 2px solid #fffaf0; }
+  #pomocDlonie { position: fixed; left: 204px; bottom: 12px; z-index: 7; background: #3a2414e6; color: #fff; border-radius: 12px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; max-width: 330px; }
+  .klik { transform: scale(.94); box-shadow: 0 0 0 4px #ffd23f !important; }
   #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #3a2414ee; color: #fff; padding: 9px 16px; border-radius: 14px; font-weight: 600; z-index: 9; opacity: 0; transition: opacity .3s; pointer-events: none; }
   @media (max-width: 900px) {
     html, body { overflow: auto; height: auto; }
@@ -55,7 +59,7 @@
 <body>
 <canvas id="snieg"></canvas>
 <div id="uklad">
-  <header><a href="../">← Start</a><h1>🎄 Zdobienie pierników</h1><button class="btn" id="bCofnij" title="Cofnij (Ctrl+Z)">↶ Cofnij</button><button class="btn g" id="bZapisz">📸 Zapisz zdjęcie</button></header>
+  <header><a href="../">← Start</a><h1>🎄 Zdobienie pierników</h1><button class="btn" id="bDlonie" title="Steruj dłońmi przed kamerą">✋ Sterowanie dłońmi</button><button class="btn" id="bCofnij" title="Cofnij (Ctrl+Z)">↶ Cofnij</button><button class="btn g" id="bZapisz">📸 Zapisz zdjęcie</button></header>
   <aside class="panel" id="ksztalty"><h2>Wybierz piernik</h2></aside>
   <main id="srodek"><canvas id="plotno"></canvas><div id="kursor"></div></main>
   <aside class="panel" id="narz">
@@ -88,6 +92,9 @@
   </aside>
 </div>
 <div id="toast"></div>
+<canvas id="dlonieWarstwa" hidden></canvas>
+<video id="podglad" hidden muted playsinline></video>
+<div id="pomocDlonie" hidden><b>✋ Dłonie</b><span>👌 szczypta nad piernikiem – zdobisz (lukier, posypka, ozdoby)</span><span>👌 szczypta nad przyciskiem – wybierasz kolor, ozdobę, kształt</span><span>✌️ przytrzymaj „V” – cofnij</span></div>
 <script>
 "use strict";
 /* ================= Zdobienie pierników – własny rysunek (canvas 2D), bez zewnętrznych bibliotek ================= */
@@ -312,27 +319,29 @@ function poloz(x, y, op) {
   const kolD = ["#e53935", "#fdd835", "#43a047", "#1e88e5", "#fb8c00", "#8e24aa", "#ec407a"];
   op.el.push({ k: S.ozdoba, x, y, r, rot: S.ozdoba === "platek" || S.ozdoba === "drazetka" || S.ozdoba === "jagoda" ? R(0, Math.PI * 2) : R(-0.35, 0.35), kol: S.ozdoba === "drazetka" ? kolD[Math.floor(Math.random() * kolD.length)] : S.ozdoba === "gwiazdka" ? ["#f2c037", "#ffffff", "#e53935"][op.el.length % 3] : null });
 }
-plotno.addEventListener("pointerdown", e => {
-  const [x, y] = naScene(e); plotno.setPointerCapture(e.pointerId); wcisniety = true; ostatni = [x, y];
+function start(x, y) {
+  wcisniety = true; ostatni = [x, y];
   if (S.narz === "lukier") S.biezacy = { t: "lukier", kol: S.lukier, w: S.grub, pts: [[x, y]] };
   else if (S.narz === "polewa") { if (wPierniku(x, y)) { const i = S.ops.findIndex(o => o.t === "polewa"); if (i >= 0) S.ops.splice(i, 1); S.ops.unshift({ t: "polewa", kol: S.polewa }); przebuduj(); zapiszStan(); toast("Polane! 🍯"); } wcisniety = false; }
   else if (S.narz === "posypka") { S.biezacy = { t: "posypka", cz: [] }; posyp(x, y, S.biezacy); }
   else if (S.narz === "ozdoba") { S.biezacy = { t: "ozdoba", el: [] }; poloz(x, y, S.biezacy); }
   odswiez();
-});
-plotno.addEventListener("pointermove", e => {
-  const [x, y] = naScene(e); pokazKursor(e);
+}
+function ruch(x, y) {
   if (!wcisniety || !S.biezacy) return;
   if (S.narz === "lukier") { const p = S.biezacy.pts, z = p[p.length - 1]; if (Math.hypot(z[0] - x, z[1] - y) > 3) p.push([x, y]); }
   else if (S.narz === "posypka") { if (Math.hypot(ostatni[0] - x, ostatni[1] - y) > 10) { posyp(x, y, S.biezacy); ostatni = [x, y]; } }
   else if (S.narz === "ozdoba") poloz(x, y, S.biezacy);
   odswiez();
-});
+}
+plotno.addEventListener("pointerdown", e => { plotno.setPointerCapture(e.pointerId); start(...naScene(e)); });
+plotno.addEventListener("pointermove", e => { pokazKursor(e); ruch(...naScene(e)); });
 const koniec = () => { if (!wcisniety) return; wcisniety = false; const b = S.biezacy; if (!b) return;
   if ((b.t === "lukier" && b.pts.length) || (b.t === "posypka" && b.cz.length) || (b.t === "ozdoba" && b.el.length)) zatwierdz(b); else { S.biezacy = null; odswiez(); } };
 plotno.addEventListener("pointerup", koniec); plotno.addEventListener("pointercancel", koniec);
 plotno.addEventListener("pointerleave", () => { $("#kursor").style.display = "none"; });
 function pokazKursor(e) {
+  if (dlonieAktywne && e.pointerType !== "dlon") return;
   const k = $("#kursor"), r = plotno.getBoundingClientRect(), sr = $("#srodek").getBoundingClientRect(), s = r.width / N;
   const d = S.narz === "lukier" ? S.grub : S.narz === "posypka" ? (34 + +$("#gestosc").value * 2) * 2 : S.narz === "ozdoba" ? OZDOBY[S.ozdoba].r * 2 * +$("#rozmiar").value / 100 : 0;
   if (!d || e.pointerType === "touch") { k.style.display = "none"; return; }
@@ -384,7 +393,58 @@ function wczytajStan() { try { const d = JSON.parse(localStorage.getItem("pierni
   (function klatka(t) { g.clearRect(0, 0, W, H); g.fillStyle = "rgba(255,255,255,.75)"; for (const p of f) { if (!ruch) { p.y += p.v / 60; if (p.y > 1.02) p.y = -0.02; } const x = (p.x + Math.sin(t / 2500 + p.d) * 0.01) * W; g.beginPath(); g.arc(x, p.y * H, p.r, 0, 7); g.fill(); } requestAnimationFrame(klatka); })(0);
 })();
 
-wczytajStan(); zbudujUI();
+/* ---------- sterowanie dłońmi (kamera + MediaPipe, jak w innych atrakcjach) ----------
+   👌 szczypta (kciuk + wskazujący) nad piernikiem = rysuj / sypij / kładź ozdoby; szczypta nad przyciskiem = kliknij;
+   szczypta na suwaku = przesuwaj; ✌️ „V” przytrzymane = cofnij. */
+let dlonieAktywne = false, sterDlonie = null, strumien = null;
+const KOL_D = { Prawa: [76, 201, 240], Lewa: [255, 140, 90] }, reka = {};
+const nakl = $("#dlonieWarstwa"), gn = nakl.getContext("2d");
+function rozmiarNakl() { const d = devicePixelRatio || 1; nakl.width = innerWidth * d; nakl.height = innerHeight * d; gn.setTransform(d, 0, 0, d, 0, 0); }
+addEventListener("resize", rozmiarNakl);
+async function wlaczDlonie() {
+  const b = $("#bDlonie");
+  if (dlonieAktywne) return wylaczDlonie();
+  b.textContent = "⏳ Uruchamiam kamerę…"; b.disabled = true;
+  try {
+    const D = await import("../dlonie.js?v=28");
+    if (!window.__symulacjaDloni) { strumien = await D.kamera($("#podglad")); $("#podglad").hidden = false; }
+    rozmiarNakl(); nakl.hidden = false; dlonieAktywne = true; $("#pomocDlonie").hidden = false;
+    sterDlonie = await D.uruchomDlonie({ video: $("#podglad"), onRamka: (dl, t) => ramkaDloni(dl, t, D), symulacja: window.__symulacjaDloni || null });
+    b.textContent = "✋ Wyłącz dłonie"; toast("Szczypnij kciukiem i palcem wskazującym, żeby zdobić 👌");
+  } catch (e) { console.warn(e); toast("Nie udało się włączyć kamery – sprawdź zgodę w przeglądarce"); b.textContent = "✋ Sterowanie dłońmi"; dlonieAktywne = false; }
+  b.disabled = false;
+}
+function wylaczDlonie() {
+  sterDlonie?.stop(); sterDlonie = null; strumien?.getTracks().forEach(t => t.stop()); strumien = null; dlonieAktywne = false;
+  nakl.hidden = true; $("#podglad").hidden = true; $("#pomocDlonie").hidden = true; $("#bDlonie").textContent = "✋ Sterowanie dłońmi"; $("#kursor").style.display = "none";
+  for (const s of Object.keys(reka)) { if (reka[s].tryb === "rysuje") koniec(); delete reka[s]; }
+}
+function ramkaDloni(dlonie, teraz, D) {
+  gn.clearRect(0, 0, innerWidth, innerHeight);
+  const r = plotno.getBoundingClientRect();
+  for (const d of dlonie) {
+    const c = { x: d.chwyt.x * innerWidth, y: d.chwyt.y * innerHeight }, Rk = reka[d.strona] || (reka[d.strona] = { tryb: null, v: 0 });
+    const naPlotnie = c.x >= r.left && c.x <= r.right && c.y >= r.top && c.y <= r.bottom, sc = [(c.x - r.left) / r.width * N, (c.y - r.top) / r.height * N];
+    const el = naPlotnie ? null : document.elementFromPoint(c.x, c.y)?.closest("button, .kol, .op, .ks, a, input[type=range]");
+    if (d.szczypie && !Rk.tryb) {
+      if (naPlotnie && !Object.values(reka).some(q => q.tryb === "rysuje")) { Rk.tryb = "rysuje"; start(...sc); }
+      else if (el?.matches("input[type=range]")) Rk.tryb = "suwak";
+      else if (el) { Rk.tryb = "klik"; el.classList.add("klik"); setTimeout(() => el.classList.remove("klik"), 160); el.click(); }
+      else Rk.tryb = "nic";
+    } else if (d.szczypie && Rk.tryb === "rysuje") ruch(...sc);
+    else if (!d.szczypie && Rk.tryb) { if (Rk.tryb === "rysuje") koniec(); Rk.tryb = null; }
+    if (Rk.tryb === "suwak") { const s = document.elementFromPoint(c.x, c.y)?.closest("input[type=range]") || Rk.suwak; if (s) { Rk.suwak = s; const b = s.getBoundingClientRect(), t = Math.max(0, Math.min(1, (c.x - b.left) / b.width)); s.value = +s.min + t * (+s.max - +s.min); s.dispatchEvent(new Event("input")); } }
+    if (Rk.tryb !== "suwak") Rk.suwak = null;
+    // ✌️ przytrzymane ok. 0,8 s = cofnij
+    if (d.gest === "Victory" && !d.szczypie) { if (!Rk.v) Rk.v = teraz; else if (teraz - Rk.v > 800) { cofnij(); toast("↶ Cofnięto"); Rk.v = teraz + 700; } } else Rk.v = 0;
+    if (naPlotnie) pokazKursor({ clientX: c.x, clientY: c.y, pointerType: "dlon" }); 
+    D.rysujDlon(gn, d.punkty.map(p => ({ x: p.x * innerWidth, y: p.y * innerHeight })), KOL_D[d.strona] || KOL_D.Prawa, { szczypie: d.szczypie, nadCzyms: naPlotnie || !!el });
+  }
+  for (const s of Object.keys(reka)) if (!dlonie.some(d => d.strona === s)) { if (reka[s].tryb === "rysuje") koniec(); delete reka[s]; }
+  if (!dlonie.length) $("#kursor").style.display = "none";
+}
+
+wczytajStan(); zbudujUI(); $("#bDlonie").onclick = wlaczDlonie;
 new ResizeObserver(rozmiar).observe(plotno); rozmiar();
 window.__pierniki = { S, zatwierdz, przebuduj, KSZTALTY };
 </script>
