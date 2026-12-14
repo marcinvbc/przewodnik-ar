@@ -281,6 +281,54 @@ function lampkiSwiatlo(g, op, t, tryb) {
   }
 }
 
+/* ================= Mikołaj w oknie – pojawia się po wyborze nowej ozdoby i macha ================= */
+const OKNO = { x: 55, y: 165, w: 200, h: 270 }, MIK_DL = 3400;
+let mikT0 = -1e9;
+function pokazMikolaja() { const t = performance.now(), e = t - mikT0; if (S.scena !== "choinka") return; mikT0 = e > 600 && e < MIK_DL - 600 ? t - 600 : t; }   // gdy już stoi w oknie – macha dalej, bez chowania
+function mikolaj(g, t) {
+  const e = t - mikT0; if (S.scena !== "choinka" || e < 0 || e > MIK_DL) return;
+  const wys = e < 600 ? 1 - (1 - e / 600) ** 3 : e > MIK_DL - 600 ? ((MIK_DL - e) / 600) ** 2 : 1;   // wyjście zza parapetu i chowanie
+  g.save(); g.beginPath(); g.rect(OKNO.x, OKNO.y, OKNO.w, OKNO.h); g.clip();
+  // Mikołaj w lewej części okna (głowa w górnej szybce), macha ręką w prawej części; skala 0,7
+  g.translate(104, 268 + (1 - wys) * 300); g.scale(0.7, 0.7); const cx = 0, baz = 0;
+  // tułów: czerwony płaszcz z białym futerkiem
+  const p = g.createLinearGradient(cx - 80, 0, cx + 80, 0); p.addColorStop(0, "#9c1414"); p.addColorStop(0.5, "#d32f2f"); p.addColorStop(1, "#8e1010");
+  g.fillStyle = p; g.beginPath(); g.moveTo(cx - 84, baz + 300); g.quadraticCurveTo(cx - 88, baz + 10, cx - 40, baz - 6); g.lineTo(cx + 40, baz - 6); g.quadraticCurveTo(cx + 88, baz + 10, cx + 84, baz + 300); g.fill();
+  g.fillStyle = "#f7f3ea"; g.fillRect(cx - 9, baz, 18, 300);
+  g.fillStyle = "#2b1a10"; g.fillRect(cx - 82, baz + 92, 164, 20); g.fillStyle = "#e2b13c"; g.fillRect(cx - 14, baz + 88, 28, 28); g.fillStyle = "#2b1a10"; g.fillRect(cx - 7, baz + 95, 14, 14);
+  // lewa ręka opuszczona
+  g.strokeStyle = "#b71c1c"; g.lineCap = "round"; g.lineWidth = 26; g.beginPath(); g.moveTo(cx - 62, baz + 18); g.quadraticCurveTo(cx - 92, baz + 70, cx - 72, baz + 112); g.stroke();
+  g.fillStyle = "#1f3d26"; g.beginPath(); g.arc(cx - 70, baz + 118, 14, 0, 7); g.fill();
+  // prawa ręka macha (obrót wokół barku)
+  const kat = -2.75 + Math.sin(e / 130) * 0.42;
+  g.save(); g.translate(cx + 58, baz + 16); g.rotate(kat);
+  g.strokeStyle = "#c62828"; g.lineWidth = 26; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 70); g.stroke();
+  g.fillStyle = "#f7f3ea"; g.fillRect(-15, 62, 30, 12);
+  g.fillStyle = "#1f3d26"; g.beginPath(); g.ellipse(0, 88, 15, 19, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(-12, 80, 6, 10, -0.6, 0, 7); g.fill();
+  g.restore();
+  // głowa
+  const hy = baz - 46;
+  g.fillStyle = "#f2c9a5"; g.beginPath(); g.arc(cx, hy, 36, 0, 7); g.fill();
+  // broda i wąsy
+  g.fillStyle = "#fbfbf8"; g.beginPath(); g.moveTo(cx - 40, hy - 2); g.quadraticCurveTo(cx - 46, hy + 52, cx, hy + 74); g.quadraticCurveTo(cx + 46, hy + 52, cx + 40, hy - 2); g.quadraticCurveTo(cx, hy + 22, cx - 40, hy - 2); g.fill();
+  g.strokeStyle = "rgba(200,200,190,.6)"; g.lineWidth = 2; for (const dx of [-22, -8, 8, 22]) { g.beginPath(); g.moveTo(cx + dx, hy + 20); g.quadraticCurveTo(cx + dx * 1.1, hy + 45, cx + dx * 0.6, hy + 62); g.stroke(); }
+  g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(cx - 13, hy + 13, 16, 8, 0.25, 0, 7); g.ellipse(cx + 13, hy + 13, 16, 8, -0.25, 0, 7); g.fill();
+  g.fillStyle = "#e9967a"; g.beginPath(); g.arc(cx, hy + 6, 7, 0, 7); g.fill();
+  g.fillStyle = "rgba(230,110,110,.45)"; g.beginPath(); g.arc(cx - 22, hy + 6, 8, 0, 7); g.arc(cx + 22, hy + 6, 8, 0, 7); g.fill();
+  const mrug = (e % 1700) < 120; g.fillStyle = "#2b1a10";
+  if (mrug) { g.fillRect(cx - 17, hy - 6, 10, 2.5); g.fillRect(cx + 7, hy - 6, 10, 2.5); } else { g.beginPath(); g.arc(cx - 12, hy - 5, 4, 0, 7); g.arc(cx + 12, hy - 5, 4, 0, 7); g.fill(); }
+  g.fillStyle = "#fff"; g.fillRect(cx - 20, hy - 17, 14, 4); g.fillRect(cx + 6, hy - 17, 14, 4);   // krzaczaste brwi
+  g.fillStyle = "#8e2a2a"; g.beginPath(); g.ellipse(cx, hy + 26, 7, 4, 0, 0, Math.PI); g.fill();
+  // czapka z pomponem
+  g.fillStyle = "#c62828"; g.beginPath(); g.moveTo(cx - 38, hy - 22); g.quadraticCurveTo(cx - 10, hy - 92, cx + 44, hy - 70); g.quadraticCurveTo(cx + 60, hy - 50, cx + 38, hy - 22); g.closePath(); g.fill();
+  g.fillStyle = "#f7f3ea"; g.beginPath(); g.roundRect(cx - 44, hy - 32, 88, 18, 9); g.fill(); g.beginPath(); g.arc(cx + 50, hy - 54, 12, 0, 7); g.fill();
+  g.restore();
+  // rama okna znów na wierzchu (szprosy i parapet)
+  g.fillStyle = "#cdb48f"; g.fillRect(150, 165, 10, 270); g.fillRect(55, 295, 200, 10); g.fillStyle = "#f4f6fb"; g.fillRect(55, 420, 200, 15);
+  if (e > 500 && e < MIK_DL - 700) { const a = Math.min(1, (e - 500) / 300, (MIK_DL - 700 - e) / 300); g.globalAlpha = a; g.fillStyle = "#fffaf0"; g.beginPath(); g.roundRect(OKNO.x + 120, OKNO.y - 52, 150, 40, 14); g.fill();
+    g.beginPath(); g.moveTo(OKNO.x + 150, OKNO.y - 14); g.lineTo(OKNO.x + 138, OKNO.y + 4); g.lineTo(OKNO.x + 168, OKNO.y - 14); g.fill(); g.fillStyle = "#b71c1c"; g.font = "800 20px system-ui, sans-serif"; g.textAlign = "center"; g.fillText("Ho, ho, ho!", OKNO.x + 195, OKNO.y - 25); g.globalAlpha = 1; }
+}
+
 /* ================= stan i warstwy ================= */
 const plotno = $("#plotno"), ctx = plotno.getContext("2d");
 const baza = document.createElement("canvas"), ozd = document.createElement("canvas");
@@ -320,6 +368,7 @@ function odswiez() { if (!ramka) ramka = requestAnimationFrame(rysujKlatke); }
 function rysujKlatke(t) {
   ramka = 0; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, plotno.width, plotno.height); ctx.drawImage(baza, 0, 0); ctx.drawImage(ozd, 0, 0);
   ctx.setTransform(skala, 0, 0, skala, 0, 0);
+  mikolaj(ctx, t);
   if (S.biezacy) rysujOp(ctx, S.biezacy);
   const lampki = S.ops.filter(o => o.t === "lampki");
   if (S.wlaczone) { ctx.fillStyle = "rgba(6,10,28,.42)"; ctx.fillRect(0, 0, N, N); ctx.save(); ctx.globalCompositeOperation = "lighter"; lampki.forEach(op => lampkiSwiatlo(ctx, op, t, S.tryb)); if (S.biezacy?.t === "lampki") lampkiSwiatlo(ctx, S.biezacy, t, S.tryb); ctx.restore(); }
@@ -369,12 +418,12 @@ function zbudujUI() {
     d.onclick = () => { S.kol = h; $$("#kolory .kol").forEach(x => x.classList.toggle("wyb", x === d)); }; $("#kolory").appendChild(d); });
   const opcje = (el, slownik, klucz, rys) => { for (const [id, v] of Object.entries(slownik)) { const b = document.createElement("button"); b.className = "op" + (S[klucz] === id ? " wyb" : ""); const c = document.createElement("canvas");
     miniatura(c, g => { g.fillStyle = "#1b6236"; g.beginPath(); g.arc(50, 50, 48, 0, 7); g.fill(); rys(g, id); }); b.append(c, typeof v === "string" ? v : v.nazwa);
-    b.onclick = () => { S[klucz] = id; el.querySelectorAll(".op").forEach(x => x.classList.toggle("wyb", x === b)); }; el.appendChild(b); } };
+    b.onclick = () => { const nowa = S[klucz] !== id; S[klucz] = id; el.querySelectorAll(".op").forEach(x => x.classList.toggle("wyb", x === b)); if (nowa) pokazMikolaja(); }; el.appendChild(b); } };
   opcje($("#oBombki"), BOMBKI, "bombka", (g, id) => bombka(g, { k: id, kol: id === "brokat" ? "#1565c0" : id === "paski" ? "#c62828" : id === "sopel" ? "#cfd6de" : "#e2b13c", x: 50, y: id === "sopel" ? 42 : 58, r: 24 }));
   opcje($("#oLancuchy"), LANCUCHY, "lancuch", (g, id) => lancuch(g, { k: id, kol: id === "lameta" ? "#e2b13c" : "#c62828", sk: 0.8, pts: Array.from({ length: 30 }, (_, i) => [10 + i * 2.8, 40 + Math.sin(i / 29 * Math.PI) * 22]) }));
   opcje($("#oLampki"), LAMPKI, "lampki", (g, id) => { const op = { k: id, sk: 0.7, pts: Array.from({ length: 30 }, (_, i) => [10 + i * 2.8, 35 + Math.sin(i / 29 * Math.PI) * 25]) }; lampkiPrzewod(g, op); g.globalCompositeOperation = "lighter"; lampkiSwiatlo(g, op, 0, "stale"); });
   opcje($("#oDodatki"), DODATKI, "dodatek", (g, id) => dodatek(g, { k: id, x: 50, y: 50, r: id === "gwiazda" ? 34 : 26 }));
-  $$("#zakl button").forEach(b => b.onclick = () => { S.narz = b.dataset.t; $$("#zakl button").forEach(x => x.classList.toggle("wyb", x === b)); $$(".sekcja[data-p]").forEach(s => s.hidden = !s.dataset.p.split(" ").includes(S.narz)); });
+  $$("#zakl button").forEach(b => b.onclick = () => { if (S.narz !== b.dataset.t) pokazMikolaja(); S.narz = b.dataset.t; $$("#zakl button").forEach(x => x.classList.toggle("wyb", x === b)); $$(".sekcja[data-p]").forEach(s => s.hidden = !s.dataset.p.split(" ").includes(S.narz)); });
   $$("#tryb button").forEach(b => { b.classList.toggle("g", b.dataset.m === S.tryb); b.onclick = () => { S.tryb = b.dataset.m; $$("#tryb button").forEach(x => x.classList.toggle("g", x === b)); if (!S.wlaczone) przelacz(); }; });
   $("#bLampki").onclick = przelacz; $("#bCofnij").onclick = cofnij; $("#bZapisz").onclick = zapiszZdjecie;
   $("#bWyczysc").onclick = () => { if (!S.ops.length) return; S.ops = []; przebuduj(); zapiszStan(); toast("Zdjęto wszystkie ozdoby"); };
@@ -474,7 +523,7 @@ function ramkaDloni(dlonie, teraz, D) {
 
 wczytajStan(); zbudujUI(); $("#bDlonie").onclick = wlaczDlonie;
 new ResizeObserver(rozmiar).observe(plotno); rozmiar();
-window.__choinka = { S, przebuduj, przelacz, SCENY };
+window.__choinka = { S, przebuduj, przelacz, SCENY, pokazMikolaja };
 </script>
 </body>
 </html>
