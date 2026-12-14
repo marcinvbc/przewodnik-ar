@@ -52,6 +52,7 @@
   <div class="pill" id="hudPkt">🎁 <b>0</b></div>
   <div class="pill">⏱ <b id="hudCzas">0</b></div>
   <div class="pill" id="hudCombo" hidden>🔥 x<b>2</b></div>
+  <button class="pill btn" id="bMuz" style="padding:8px 12px;pointer-events:auto" title="Muzyka">🎵</button>
   <div class="pill" id="hudRank" hidden></div>
 </div>
 <div id="wskazowka" hidden></div>
@@ -107,6 +108,7 @@
 
 <script type="module">
 import { kanal, zglos, obecnosc } from "./przekaznik.js?v=69";
+import { muzyka } from "./muzyka.js?v=70";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const qp = new URLSearchParams(location.search);
@@ -255,9 +257,14 @@ function wylaczUrzadzenia() { strumienie.forEach(s => s.getTracks().forEach(t =>
 let przygotowane = null;
 async function przygotujSterowanie() { if (przygotowane === ster) return; wylaczUrzadzenia(); przygotowane = ster; try { if (ster === "ar") await wlaczAR(); else if (ster === "dlonie") await wlaczDlonie(); } catch (e) { console.warn(e); toastW(ster === "dlonie" ? "Nie udało się włączyć kamery – steruj myszą lub dotykiem" : "Problem z czujnikami"); ster = "mysz"; przygotowane = "mysz"; opisSter(); } }
 
+/* ================= muzyka: „Przybieżeli do Betlejem” skocznie (kolęda – domena publiczna) ================= */
+let muz = null, muzWl = (() => { try { return localStorage.getItem("prezenty-muzyka") !== "0"; } catch { return true; } })();
+function muzykaGraj(wl) { if (wl && muzWl) { muz ||= muzyka("przybiezeli"); muz.start(); } else muz?.stop(); $("#bMuz").textContent = muzWl ? "🎵" : "🔇"; }
+$("#bMuz").onclick = () => { muzWl = !muzWl; try { localStorage.setItem("prezenty-muzyka", muzWl ? "1" : "0"); } catch {} muzykaGraj(!!gra && !gra.koniec); };
+
 /* ================= pętla gry ================= */
 function nowaGra(poz, seed, przesun = 0) {
-  dzwiek("start");
+  dzwiek("start"); muzykaGraj(true);
   gra = { poz, P: POZIOMY[poz], plan: planZrzutu(poz, seed), i: 0, aktywne: [], pkt: 0, zlapane: 0, wegiel: 0, combo: 0, najCombo: 0, t0: performance.now() - przesun * 1000, koniec: false, seed };
   if (ster === "ar") { yaw0 = null; yaw = 0; STOPNIE = H > W ? 45 : 60; }
   $("#hud").hidden = false; $("#hudPoz").textContent = poz + 1; ["eStart", "eLobby", "eKoniec"].forEach(id => $("#" + id).hidden = true);
@@ -315,7 +322,7 @@ requestAnimationFrame(petla);
 
 /* ================= koniec poziomu ================= */
 function koniecPoziomu() {
-  gra.koniec = true; $("#hudCombo").hidden = true;
+  gra.koniec = true; $("#hudCombo").hidden = true; muzykaGraj(false);
   const P = gra.P, zal = gra.pkt >= P.cel;
   zglos("prezenty", "wynik", { gracz: ja.nick || "gracz", grupa: pokoj ? pokoj.kod : null, pozycja: P.nazwa, tryb: ster, pkt: gra.pkt, zlapane: gra.zlapane });
   if (!pokoj) { try { const k = "prezenty-rekord-" + gra.poz, r = +localStorage.getItem(k) || 0; if (gra.pkt > r) localStorage.setItem(k, gra.pkt); if (zal) localStorage.setItem("prezenty-odblok", Math.max(+localStorage.getItem("prezenty-odblok") || 0, gra.poz + 1)); } catch {} }
@@ -432,7 +439,7 @@ $("#bSolo").onclick = () => { ja.nick = $("#nick").value.trim() || "Gracz"; try 
 $("#bPokoj").onclick = () => { audio(); const kod = nowyKod(); history.replaceState(null, "", "?pokoj=" + kod); wejdzDoPokoju(kod, true); przygotujSterowanie(); };
 $("#bStartWsz").onclick = () => { audio(); startDlaWszystkich(pokoj.poz); };
 $("#bLobbyWyjdz").onclick = () => { pokoj?.ch.close(); obecnosc("prezenty", null); pokoj = null; history.replaceState(null, "", location.pathname); $("#eLobby").hidden = true; pokazStart(); };
-$("#bWyjdz").onclick = () => { if (gra) gra.koniec = true; gra = null; $("#hud").hidden = true; if (pokoj) pokazLobby(); else pokazStart(); };
+$("#bWyjdz").onclick = () => { muzykaGraj(false); if (gra) gra.koniec = true; gra = null; $("#hud").hidden = true; if (pokoj) pokazLobby(); else pokazStart(); };
 zglos("prezenty", "otwarcie", {});
 if (POKOJ) {   // wejście z kodu QR pokoju
   $("#bSolo").hidden = true; $("#bPokoj").textContent = `👥 Dołącz do pokoju ${POKOJ}`; $("#bPokoj").onclick = () => { audio(); wejdzDoPokoju(POKOJ, false); przygotujSterowanie(); };

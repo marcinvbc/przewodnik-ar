@@ -72,7 +72,7 @@
 <body>
 <canvas id="snieg"></canvas>
 <div id="uklad">
-  <header><a href="../">← Start</a><h1>🎄 Ubieranie choinki</h1><button class="btn" id="bDlonie" title="Steruj dłońmi przed kamerą">✋ Sterowanie dłońmi</button><button class="btn" id="bCofnij" title="Cofnij (Ctrl+Z)">↶ Cofnij</button><button class="btn g" id="bZapisz">📸 Zapisz zdjęcie</button></header>
+  <header><a href="../">← Start</a><h1>🎄 Ubieranie choinki</h1><button class="btn" id="bMuzyka" title="Włącz / wyłącz muzykę">🎵 Muzyka</button><button class="btn" id="bDlonie" title="Steruj dłońmi przed kamerą">✋ Sterowanie dłońmi</button><button class="btn" id="bCofnij" title="Cofnij (Ctrl+Z)">↶ Cofnij</button><button class="btn g" id="bZapisz">📸 Zapisz zdjęcie</button></header>
   <aside class="panel" id="ksztalty"><h2>Co ubieramy?</h2></aside>
   <main id="srodek"><canvas id="plotno"></canvas><div id="kursor"></div></main>
   <aside class="panel" id="narz">
@@ -522,6 +522,14 @@ function ramkaDloni(dlonie, teraz, D) {
 
 
 wczytajStan(); zbudujUI(); $("#bDlonie").onclick = wlaczDlonie;
+/* muzyka: „Jingle Bells” w aranżacji rock'n'roll (domena publiczna, własny syntezator) – rusza po pierwszym dotknięciu strony */
+let muz = null, muzWl = (() => { try { return localStorage.getItem("choinka-muzyka") !== "0"; } catch { return true; } })();
+async function muzykaUstaw(wl) { muzWl = wl; try { localStorage.setItem("choinka-muzyka", wl ? "1" : "0"); } catch {}
+  $("#bMuzyka").textContent = wl ? "🎵 Muzyka" : "🔇 Muzyka"; $("#bMuzyka").classList.toggle("g", wl);
+  if (wl) { if (!muz) { const { muzyka } = await import("./muzyka.js?v=70"); muz = muzyka("jingle"); } muz.start(); } else muz?.stop(); }
+$("#bMuzyka").onclick = e => { e.stopPropagation(); muzykaUstaw(!muzWl || !muz?.gra); };
+$("#bMuzyka").textContent = muzWl ? "🎵 Muzyka" : "🔇 Muzyka";
+addEventListener("pointerdown", function pierwszy(e) { if (e.target.closest("#bMuzyka")) return; removeEventListener("pointerdown", pierwszy, true); if (muzWl) muzykaUstaw(true); }, true);
 new ResizeObserver(rozmiar).observe(plotno); rozmiar();
 window.__choinka = { S, przebuduj, przelacz, SCENY, pokazMikolaja };
 </script>
