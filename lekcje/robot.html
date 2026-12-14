@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Robo-ramię Mikołaja – Przewodnik AR</title>
+<script src="../wersja.js"></script>
+<style>
+  :root { --ink: #2a2118; --t2: #6f5b48; --akc: #e8710a; --panel: #fffaf0; --linia: #ead9bf; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #141a24; color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #gra { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; cursor: crosshair; }
+  #dlonieWarstwa { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+  #podglad { position: fixed; right: 10px; bottom: 10px; width: 150px; border-radius: 12px; transform: scaleX(-1); z-index: 3; opacity: .85; border: 2px solid #fffaf0; }
+  .ekran { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; overflow: auto; background: radial-gradient(120% 90% at 50% 30%, #3b2a1fee, #141a24f4); }
+  .karta { background: var(--panel); border-radius: 22px; padding: 20px; width: 100%; max-width: 600px; box-shadow: 0 14px 50px #0008; }
+  h1 { margin: 0 0 4px; font-size: 27px; } h2 { margin: 14px 0 8px; font-size: 14px; color: var(--t2); text-transform: uppercase; letter-spacing: .05em; }
+  p.m { color: var(--t2); margin: 4px 0 10px; }
+  .btn { border: 0; border-radius: 14px; padding: 12px 16px; font: 800 15px system-ui; background: #fff; color: var(--ink); cursor: pointer; box-shadow: 0 2px 0 #0002, 0 0 0 2px var(--linia) inset; }
+  .btn.g { background: var(--akc); color: #fff; box-shadow: 0 3px 0 #8a3f02; } .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.wyb { box-shadow: 0 0 0 3px var(--akc) inset; background: #fff3e6; }
+  .siatka { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .siatka .btn { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 11px 6px; font-size: 13px; } .siatka .btn span { font-size: 26px; }
+  .poziomy { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .poziomy .btn { padding: 9px 4px; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  @media (max-width: 520px) { .poziomy { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .poziomy .btn b { font-size: 20px; } .poziomy .btn small { font-size: 11px; letter-spacing: 1px; color: #e2a50c; }
+  .rzad { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .rzad .btn { flex: 1; }
+  input.nick { width: 100%; padding: 11px; border-radius: 12px; border: 2px solid var(--linia); font: 600 16px system-ui; }
+  #hud { position: fixed; left: 0; right: 0; top: 0; z-index: 5; display: flex; gap: 8px; padding: 10px; padding-top: max(10px, env(safe-area-inset-top)); align-items: flex-start; pointer-events: none; flex-wrap: wrap; }
+  .pill { background: #10151ecc; color: #fff; border-radius: 14px; padding: 6px 12px; font-weight: 800; font-size: 15px; backdrop-filter: blur(4px); }
+  .pill b { font-size: 21px; } #hudPkt b { color: #ffd54f; } button.pill { pointer-events: auto; padding: 8px 12px; cursor: pointer; } button.pill.wl { background: #e8710acc; }
+  #hudCel { font-size: 12.5px; font-weight: 700; } #hudCel i { display: block; height: 6px; border-radius: 3px; background: #ffffff33; margin-top: 3px; overflow: hidden; } #hudCel i u { display: block; height: 100%; width: 0; background: #ffd54f; transition: width .3s; }
+  #bChwyt { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 6; width: 108px; height: 108px; border-radius: 50%; border: 0; font: 900 15px system-ui; color: #fff; background: radial-gradient(circle at 35% 30%, #ff9a3c, #c24f00); box-shadow: 0 6px 0 #7a3200, 0 10px 30px #0008; display: grid; place-items: center; line-height: 1.1; }
+  @media (max-height: 500px) { #bChwyt { width: 84px; height: 84px; font-size: 12px; } #bChwyt span { font-size: 28px !important; } }
+  #bChwyt span { font-size: 38px; display: block; } #bChwyt.zam { background: radial-gradient(circle at 35% 30%, #5ccf72, #1b7a35); box-shadow: 0 6px 0 #0f4a1f, 0 10px 30px #0008; }
+  #odliczanie { position: fixed; inset: 0; z-index: 12; display: grid; place-items: center; font: 900 120px system-ui; color: #fff; text-shadow: 0 6px 30px #000a; pointer-events: none; }
+  #wskazowka { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5; background: #10151ecc; color: #fff; padding: 8px 14px; border-radius: 14px; font-weight: 600; font-size: 13.5px; text-align: center; max-width: 70vw; pointer-events: none; }
+  .duza { font-size: 54px; font-weight: 900; text-align: center; margin: 4px 0; color: var(--akc); } .gw { text-align: center; font-size: 40px; letter-spacing: 6px; }
+  table.st { width: 100%; border-collapse: collapse; } table.st td { padding: 5px 8px; border-bottom: 1px solid var(--linia); } table.st td:last-child { text-align: right; font-weight: 800; }
+  #obroc { display: none; position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 6; background: #e8710aee; color: #fff; padding: 8px 14px; border-radius: 14px; font-weight: 800; font-size: 14px; pointer-events: none; white-space: nowrap; }
+  @media (orientation: portrait) and (max-width: 820px) { body.wGrze #obroc { display: block; } }
+</style>
+</head>
+<body>
+<canvas id="gra"></canvas>
+<canvas id="dlonieWarstwa" hidden></canvas>
+<video id="podglad" hidden muted playsinline></video>
+
+<div id="hud" hidden>
+  <button class="pill" id="bWyjdz" title="Zakończ">✕</button>
+  <div class="pill">Poziom <b id="hudPoz">1</b></div>
+  <div class="pill" id="hudPkt">🎁 <b>0</b></div>
+  <div class="pill">⏱ <b id="hudCzas">0</b></div>
+  <div class="pill" id="hudCel">Cel: <span>0/20</span><i><u></u></i></div>
+  <div class="pill" id="hudCombo" hidden>🔥 x<b>2</b></div>
+  <button class="pill" id="bKin" title="Pokaż kąty przegubów i zasięg ramienia">📐</button>
+  <button class="pill" id="bMuz" title="Muzyka">🎵</button>
+</div>
+<button id="bChwyt" hidden><div><span>✊</span>CHWYĆ</div></button>
+<div id="wskazowka" hidden></div>
+<div id="obroc">📱↻ Obróć telefon poziomo – hala będzie większa</div>
+<div id="odliczanie" hidden></div>
+
+<div class="ekran" id="eStart"><div class="karta">
+  <div class="rzad" style="justify-content:space-between"><h1>🦾 Robo-ramię Mikołaja</h1><a class="btn" href="../" style="flex:none;text-decoration:none">← Start</a></div>
+  <p class="m">W fabryce Mikołaja z sufitu sypią się prezenty. Sterujesz ramieniem robota: złap paczkę chwytakiem i odłóż ją do sań. Duże paczki są cięższe, więc robot rusza się z nimi wolniej, ale dają więcej punktów. Węgiel wrzucaj do kosza, nie do sań!</p>
+  <h2>Sterowanie</h2>
+  <div class="siatka" id="sterowanie">
+    <button class="btn" data-s="mysz"><span>🖱️</span>Mysz / dotyk</button>
+    <button class="btn" data-s="dlonie"><span>✋</span>Gesty dłoni</button>
+  </div>
+  <p class="m" id="opisSter" style="margin-top:8px"></p>
+  <h2>Chwytak</h2>
+  <div class="siatka" id="trybChwytaka">
+    <button class="btn" data-c="reczny"><span>✊</span>Ręczny – Ty chwytasz i puszczasz</button>
+    <button class="btn" data-c="auto"><span>🤖</span>Automatyczny – dla młodszych</button>
+  </div>
+  <h2>Poziom</h2>
+  <div class="poziomy" id="poziomy"></div>
+  <p class="m" id="opisPoz" style="margin-top:8px"></p>
+  <h2>Twoje imię (do rankingu)</h2>
+  <input class="nick" id="nick" maxlength="20" placeholder="np. Kuba">
+  <button class="btn g" id="bGraj" style="width:100%;margin-top:14px;font-size:18px;padding:15px">▶ Uruchom robota</button>
+</div></div>
+
+<div class="ekran" id="eKoniec" hidden><div class="karta">
+  <h1 id="kTytul">Koniec zmiany</h1>
+  <div class="gw" id="kGw"></div>
+  <div class="duza" id="kPkt">0</div>
+  <table class="st" id="kSt"></table>
+  <p class="m" id="kOpis" style="text-align:center;margin-top:10px"></p>
+  <div class="rzad" style="margin-top:12px" id="kAkcje"></div>
+</div></div>
+
+<script type="module">
+import { zglos } from "./przekaznik.js?v=69";
+import { muzyka } from "./muzyka.js?v=71";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
+const katR = d => Math.atan2(Math.sin(d), Math.cos(d));   // różnica kątów w zakresie −π..π
+
+/* ================= świat (współrzędne logiczne 1600 × 1000) ================= */
+const LW = 1600, LH = 1000, PODLOGA = 905;
+const RAMIE = { bx: 800, by: PODLOGA, sx: 800, sy: 745, L1: 362, L2: 332, L3: 62 };   // podstawa, bark, długości ogniw (L3: nadgarstek → środek chwytaka)
+const SANIE_KOL = { czerwone: { kol: "#d32f2f", nazwa: "czerwone" }, zielone: { kol: "#2e7d32", nazwa: "zielone" }, niebieskie: { kol: "#1e88e5", nazwa: "niebieskie" } };
+const POZIOMY = [
+  { nazwa: "Pierwsza zmiana", czas: 50, co: 2.3, v: [80, 105], wegiel: 0, zloto: 0.06, sortuj: false, kosz: false, wiatr: 0, cel: 18,
+    opis: "Spokojny start. Złap paczkę i odłóż ją do którychkolwiek sań." },
+  { nazwa: "Przyspieszamy", czas: 55, co: 1.75, v: [100, 135], wegiel: 0.12, zloto: 0.07, sortuj: false, kosz: true, wiatr: 0, cel: 32,
+    opis: "Paczek jest więcej. Pojawia się węgiel: wrzuć go do kosza (+2), w saniach to kara (−3)." },
+  { nazwa: "Sortownia", czas: 60, co: 1.6, v: [100, 135], wegiel: 0.1, zloto: 0.06, sortuj: ["czerwone", "zielone"], kosz: true, wiatr: 0, cel: 40,
+    opis: "Sortuj! Czerwone paczki do czerwonych sań, zielone do zielonych. Pomyłka to −1." },
+  { nazwa: "Ciężka zmiana", czas: 60, co: 1.35, v: [115, 155], wegiel: 0.12, zloto: 0.08, sortuj: ["czerwone", "zielone"], kosz: true, wiatr: 30, cel: 50, ciezkie: true,
+    opis: "Dużo ciężkich paczek, a przeciąg w hali je znosi. Rzucaj z rozmachem!" },
+  { nazwa: "Wigilijny szczyt", czas: 65, co: 1.1, v: [125, 175], wegiel: 0.14, zloto: 0.09, sortuj: ["czerwone", "zielone", "niebieskie"], kosz: true, wiatr: 45, cel: 62, ciezkie: true,
+    opis: "Trzy sanie, trzy kolory i najszybsza taśma. Sanie z niebieskimi stoją pod robotem po lewej." },
+];
+const ROZM = { S: { s: 52, pkt: 1, waga: 1 }, M: { s: 70, pkt: 2, waga: 0.8 }, L: { s: 92, pkt: 3, waga: 0.55 } };
+const KOL_INNE = ["#8e24aa", "#ef6c00", "#00897b", "#f06292", "#3949ab"], WST = ["#ffd54f", "#ffffff", "#e2b13c", "#90caf9"];
+function ukladSan(P) {
+  const k = P.sortuj || [null, null];
+  const s = [{ x0: 40, x1: 330, kol: k[0] }, { x0: 1270, x1: 1560, kol: k[1] }];
+  if (k[2]) s.push({ x0: 390, x1: 610, kol: k[2] });
+  return s;
+}
+const KOSZ = { x0: 990, x1: 1140 };
+
+/* ================= stan ================= */
+const cv = $("#gra"), g = cv.getContext("2d");
+let W = 0, H = 0, D = 1, sk = 1, ox = 0, oy = 0, tloC = null;
+function rozmiar() {
+  D = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D;
+  sk = Math.min(W / LW, H / LH); ox = (W - LW * sk) / 2; oy = (H - LH * sk) / 2; tloC = null;
+}
+addEventListener("resize", rozmiar); rozmiar();
+const doSwiata = (x, y) => ({ x: (x - ox) / sk, y: (y - oy) / sk });
+let ster = localStorage.getItem("robot-ster") || "mysz";
+let trybC = localStorage.getItem("robot-chwytak") || (matchMedia("(pointer: coarse)").matches ? "auto" : "reczny");
+let wybPoz = 0, kinem = localStorage.getItem("robot-kin") === "1";
+const rekordy = (() => { try { return JSON.parse(localStorage.getItem("robot-rekordy") || "{}"); } catch { return {}; } })();
+let gra = null;
+const cel = { x: 800, y: 420 };          // punkt, do którego dąży chwytak
+const R = { q1: -1.9, q2: -0.6, otw: 1, zamkn: false, trzyma: null, gx: 800, gy: 400, vx: 0, vy: 0, led: 0 };
+
+/* ================= kinematyka ramienia ================= */
+function prosta(q1, q2) {   // kinematyka prosta: kąty → punkty
+  const A = RAMIE, ex = A.sx + Math.cos(q1) * A.L1, ey = A.sy + Math.sin(q1) * A.L1;
+  const wx = ex + Math.cos(q2) * A.L2, wy = ey + Math.sin(q2) * A.L2;
+  return { ex, ey, wx, wy, gx: wx, gy: wy + A.L3 };
+}
+function odwrotna(tx, ty) { // kinematyka odwrotna: punkt nadgarstka → kąty (wybór rozwiązania najbliższego obecnemu)
+  const A = RAMIE; let dx = tx - A.sx, dy = ty - A.sy, d = Math.hypot(dx, dy);
+  const dmax = A.L1 + A.L2 - 2, dmin = Math.abs(A.L1 - A.L2) + 40;
+  if (d > dmax) { dx *= dmax / d; dy *= dmax / d; d = dmax; } if (d < dmin) { dx *= dmin / d; dy *= dmin / d; d = dmin; }
+  const a = Math.atan2(dy, dx), b = Math.acos(clamp((A.L1 * A.L1 + d * d - A.L2 * A.L2) / (2 * A.L1 * d), -1, 1));
+  const roz = [a - b, a + b].map(q1 => { const ex = A.sx + Math.cos(q1) * A.L1, ey = A.sy + Math.sin(q1) * A.L1; return { q1, q2: Math.atan2(A.sy + dy - ey, A.sx + dx - ex), ey }; })
+    .filter(r => r.ey < PODLOGA - 60);
+  if (!roz.length) return null;
+  const koszt = r => Math.abs(katR(r.q1 - R.q1)) + Math.abs(katR(r.q2 - R.q2)) + (r.ey > A.sy - 30 ? 2.5 : 0);   // łokieć woli być u góry
+  roz.sort((p, q) => koszt(p) - koszt(q));
+  return roz[0];
+}
+function krokRamienia(dt) {
+  const tx = clamp(cel.x, 30, LW - 30), ty = clamp(cel.y, 40, PODLOGA - 34);
+  const r = odwrotna(tx, ty - RAMIE.L3); if (!r) return;
+  const waga = R.trzyma ? (ROZM[R.trzyma.roz]?.waga ?? 1) : 1, wmax = 3.4 * waga;   // ciężka paczka = wolniejsze silniki
+  for (const k of ["q1", "q2"]) { const d = katR(r[k] - R[k]); R[k] += clamp(d * Math.min(1, 9 * dt), -wmax * dt, wmax * dt); }
+  const p = prosta(R.q1, R.q2), nvx = (p.gx - R.gx) / Math.max(dt, 1e-3), nvy = (p.gy - R.gy) / Math.max(dt, 1e-3);
+  R.vx = R.vx * 0.6 + nvx * 0.4; R.vy = R.vy * 0.6 + nvy * 0.4; R.gx = p.gx; R.gy = p.gy;
+  const docel = R.zamkn ? (R.trzyma ? 0.15 + ROZM[R.trzyma.roz].s / 260 : 0) : 1;
+  R.otw += clamp(docel - R.otw, -6 * dt, 6 * dt);
+}
+
+/* ================= prezenty ================= */
+function nowyPrezent(P) {
+  const r = Math.random(), typ = r < P.wegiel ? "wegiel" : r < P.wegiel + P.zloto ? "zloto" : "paczka";
+  const rk = Math.random(), roz = typ === "wegiel" ? "M" : P.ciezkie ? (rk < 0.25 ? "S" : rk < 0.55 ? "M" : "L") : (rk < 0.35 ? "S" : rk < 0.75 ? "M" : "L");
+  let kolNazwa = null, kol;
+  if (typ === "paczka") { if (P.sortuj) { kolNazwa = P.sortuj[Math.floor(Math.random() * P.sortuj.length)]; kol = SANIE_KOL[kolNazwa].kol; } else kol = [...Object.values(SANIE_KOL).map(s => s.kol), ...KOL_INNE][Math.floor(Math.random() * 8)]; }
+  return { typ, roz, kolNazwa, kol, wst: WST[Math.floor(Math.random() * WST.length)], ksz: ["pudlo", "pudlo", "wysokie", "plaskie", "walec"][Math.floor(Math.random() * 5)],
+    x: rnd(470, 1210), y: -60, vx: 0, vy: rnd(P.v[0], P.v[1]), kat: rnd(-0.4, 0.4), w: rnd(-0.8, 0.8), stan: "spada", faza: Math.random() * 6 };
+}
+function wymiary(p) { const s = ROZM[p.roz].s; return p.ksz === "wysokie" ? [s * 0.75, s * 1.2] : p.ksz === "plaskie" ? [s * 1.3, s * 0.62] : [s, s]; }
+
+/* ================= sterowanie ================= */
+let wskaznik = null;  // "mysz" | "dotyk"
+cv.addEventListener("pointermove", e => { if (ster !== "mysz" || !gra || gra.koniec) return; const p = doSwiata(e.clientX, e.clientY - (e.pointerType === "touch" ? 55 : 0)); cel.x = p.x; cel.y = p.y; wskaznik = e.pointerType; });
+cv.addEventListener("pointerdown", e => {
+  if (!gra || gra.koniec || ster !== "mysz") return; cv.setPointerCapture?.(e.pointerId);
+  const p = doSwiata(e.clientX, e.clientY - (e.pointerType === "touch" ? 55 : 0)); cel.x = p.x; cel.y = p.y; wskaznik = e.pointerType;
+  if (e.pointerType === "mouse" && trybC === "reczny") ustawChwyt(true);
+});
+addEventListener("pointerup", e => { if (e.pointerType === "mouse" && ster === "mysz" && trybC === "reczny" && gra && !gra.koniec) ustawChwyt(false); });
+addEventListener("keydown", e => {
+  if (!gra || gra.koniec) return;
+  if (e.code === "Space") { e.preventDefault(); if (!e.repeat) ustawChwyt(!R.zamkn); }
+  const k = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, -30], ArrowDown: [0, 30] }[e.key]; if (k) { cel.x += k[0]; cel.y += k[1]; e.preventDefault(); }
+});
+$("#bChwyt").addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); ustawChwyt(!R.zamkn); });
+function ustawChwyt(z) {
+  if (z === R.zamkn) return; R.zamkn = z; dzwiek(z ? "zamk" : "otw");
+  if (z) { const p = coWChwytaku(); if (p) chwyc(p); } else if (R.trzyma) pusc();
+  $("#bChwyt").classList.toggle("zam", z); $("#bChwyt").innerHTML = z ? "<div><span>🖐️</span>PUŚĆ</div>" : "<div><span>✊</span>CHWYĆ</div>";
+}
+function coWChwytaku() {
+  let naj = null, nd = 1e9;
+  for (const p of gra.prezenty) { if (p.stan !== "spada" && p.stan !== "leci") continue; if (p.stan === "leci" && gra.t - (p.tPusc || 0) < 0.5) continue; const [w, h] = wymiary(p);
+    const dx = Math.abs(p.x - R.gx), dy = Math.abs(p.y - (R.gy + 8));
+    if (dx < w / 2 + 30 && dy < h / 2 + 34) { const d = dx + dy; if (d < nd) { nd = d; naj = p; } } }
+  return naj;
+}
+function chwyc(p) { p.stan = "trzymany"; R.trzyma = p; gra.zlapane++; dzwiek("chwyt"); }
+function pusc() { const p = R.trzyma; R.trzyma = null; p.stan = "leci"; p.tPusc = gra.t; p.vx = clamp(R.vx * 0.9, -900, 900); p.vy = clamp(R.vy * 0.9, -700, 900); p.w = p.vx / 300; }
+
+let dlonieStop = null, strumienie = [];
+async function wlaczDlonie() {
+  const Dl = await import("../dlonie.js?v=28"), nak = $("#dlonieWarstwa"), gn = nak.getContext("2d");
+  if (!window.__symulacjaDloni) { const s = await Dl.kamera($("#podglad")); strumienie.push(s); $("#podglad").hidden = false; }
+  const roz = () => { const d = devicePixelRatio || 1; nak.width = innerWidth * d; nak.height = innerHeight * d; gn.setTransform(d, 0, 0, d, 0, 0); }; roz(); addEventListener("resize", roz); nak.hidden = false;
+  const t = await Dl.uruchomDlonie({ video: $("#podglad"), symulacja: window.__symulacjaDloni || null, onRamka: dl => {
+    gn.clearRect(0, 0, innerWidth, innerHeight); const d = dl[0]; if (!d || !gra || gra.koniec) return;
+    // dłoń → cel chwytaka; środkowa część kadru kamery obejmuje całą halę (łatwiej sięgnąć do sań)
+    const hx = (d.punkty[0].x + d.punkty[9].x) / 2, hy = (d.punkty[0].y + d.punkty[9].y) / 2;
+    const nx = clamp((hx - 0.12) / 0.76, 0, 1) * LW, ny = clamp((hy - 0.1) / 0.7, 0, 1) * PODLOGA;
+    cel.x = cel.x * 0.4 + nx * 0.6; cel.y = cel.y * 0.4 + ny * 0.6;
+    const zac = d.szczypie || d.gest === "Closed_Fist";
+    if (trybC === "reczny") ustawChwyt(zac);
+    Dl.rysujDlon(gn, d.punkty.map(p => ({ x: p.x * innerWidth, y: p.y * innerHeight })), zac ? [92, 207, 114] : [255, 154, 60], { szczypie: zac });
+  } });
+  dlonieStop = () => { t.stop(); nak.hidden = true; };
+}
+function wylaczDlonie() { strumienie.forEach(s => s.getTracks().forEach(t => t.stop())); strumienie = []; $("#podglad").hidden = true; dlonieStop?.(); dlonieStop = null; }
+
+/* ================= dźwięki ================= */
+let ac = null; const audio = () => ac || (ac = new (window.AudioContext || window.webkitAudioContext)());
+function ton(f, typ, t0, dl, gl, f2) { const a = audio(), o = a.createOscillator(), v = a.createGain(); o.type = typ; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dl); v.gain.setValueAtTime(gl, t0); v.gain.exponentialRampToValueAtTime(0.001, t0 + dl); o.connect(v); v.connect(a.destination); o.start(t0); o.stop(t0 + dl + 0.02); }
+function dzwiek(r) { try { const t = audio().currentTime;
+  if (r === "zamk") ton(320, "square", t, 0.07, 0.05, 180); else if (r === "otw") ton(200, "square", t, 0.06, 0.04, 340);
+  else if (r === "chwyt") { ton(520, "triangle", t, 0.12, 0.14, 780); }
+  else if (r === "dostawa") { ton(784, "triangle", t, 0.12, 0.15); ton(1047, "triangle", t + 0.08, 0.2, 0.15); }
+  else if (r === "zloto") [1047, 1319, 1568, 2093].forEach((f, i) => ton(f, "sine", t + i * 0.06, 0.3, 0.13));
+  else if (r === "zle") ton(220, "sawtooth", t, 0.25, 0.12, 110); else if (r === "kosz") { ton(150, "square", t, 0.12, 0.1, 90); ton(660, "triangle", t + 0.05, 0.15, 0.1); }
+  else if (r === "upadek") ton(140, "sine", t, 0.18, 0.18, 60); else if (r === "start") ton(660, "square", t, 0.15, 0.07);
+} catch {} }
+
+/* ================= rysowanie ================= */
+function zrobTlo() {
+  const c = document.createElement("canvas"); c.width = W * D; c.height = H * D; const t = c.getContext("2d");
+  t.setTransform(D, 0, 0, D, 0, 0); t.fillStyle = "#1b1410"; t.fillRect(0, 0, W, H);
+  t.translate(ox, oy); t.scale(sk, sk);
+  const x0 = -ox / sk, x1 = (W - ox) / sk, y0 = -oy / sk, y1 = (H - oy) / sk;
+  // ściana z cegieł
+  const sc = t.createLinearGradient(0, y0, 0, PODLOGA); sc.addColorStop(0, "#3a2620"); sc.addColorStop(1, "#5a3a2c"); t.fillStyle = sc; t.fillRect(x0, y0, x1 - x0, PODLOGA - y0);
+  t.strokeStyle = "rgba(0,0,0,.22)"; t.lineWidth = 2;
+  for (let y = Math.floor(y0 / 40) * 40, i = 0; y < PODLOGA; y += 40, i++) { t.beginPath(); t.moveTo(x0, y); t.lineTo(x1, y); t.stroke(); for (let x = Math.floor(x0 / 90) * 90 + (i % 2) * 45; x < x1; x += 90) { t.beginPath(); t.moveTo(x, y); t.lineTo(x, y + 40); t.stroke(); } }
+  // okna z zimową nocą
+  for (const wx of [210, 1290]) {
+    t.fillStyle = "#24170f"; t.fillRect(wx - 12, 170, 124, 184);
+    const n = t.createLinearGradient(0, 180, 0, 345); n.addColorStop(0, "#0b1a3a"); n.addColorStop(1, "#2b4a7e"); t.fillStyle = n; t.fillRect(wx, 180, 100, 164);
+    t.fillStyle = "#fff"; for (let i = 0; i < 14; i++) { t.globalAlpha = 0.5 + (i % 3) / 5; t.beginPath(); t.arc(wx + (i * 37 % 100), 185 + (i * 53 % 150), 1.6 + i % 2, 0, 7); t.fill(); } t.globalAlpha = 1;
+    t.fillStyle = "#e8f0fb"; t.beginPath(); t.moveTo(wx, 344); t.quadraticCurveTo(wx + 50, 312, wx + 100, 332); t.lineTo(wx + 100, 344); t.fill();
+    t.fillStyle = "#24170f"; t.fillRect(wx + 47, 180, 6, 164); t.fillRect(wx, 258, 100, 6);
+  }
+  // napis fabryki
+  t.fillStyle = "#7a1d14"; t.beginPath(); t.roundRect(560, 168, 480, 70, 16); t.fill(); t.strokeStyle = "#e2b13c"; t.lineWidth = 5; t.stroke();
+  t.fillStyle = "#fff6d8"; t.font = "900 38px system-ui"; t.textAlign = "center"; t.textBaseline = "middle"; t.fillText("FABRYKA MIKOŁAJA", 800, 204);
+  // sufit z belką i zsypem
+  t.fillStyle = "#2a1c15"; t.fillRect(x0, y0, x1 - x0, 40 - y0); t.fillStyle = "#6b4a32"; t.fillRect(x0, 34, x1 - x0, 26);
+  t.fillStyle = "#4b5563"; t.fillRect(440, 20, 800, 44); t.fillStyle = "#111827"; t.fillRect(460, 52, 760, 12);
+  t.fillStyle = "#facc15"; for (let x = 440; x < 1240; x += 40) { t.beginPath(); t.moveTo(x, 20); t.lineTo(x + 20, 20); t.lineTo(x + 6, 42); t.lineTo(x - 14, 42); t.fill(); }
+  // girlanda
+  t.strokeStyle = "#1f5c2e"; t.lineWidth = 14; t.beginPath(); for (let x = x0; x <= x1; x += 200) { t.moveTo(x, 70); t.quadraticCurveTo(x + 100, 118, x + 200, 70); } t.stroke();
+  // podłoga
+  const pd = t.createLinearGradient(0, PODLOGA, 0, y1); pd.addColorStop(0, "#6b6f78"); pd.addColorStop(1, "#3d4048"); t.fillStyle = pd; t.fillRect(x0, PODLOGA, x1 - x0, y1 - PODLOGA);
+  t.fillStyle = "#facc15"; t.fillRect(x0, PODLOGA, x1 - x0, 6);
+  t.strokeStyle = "rgba(0,0,0,.25)"; t.lineWidth = 2; for (let x = Math.floor(x0 / 120) * 120; x < x1; x += 120) { t.beginPath(); t.moveTo(x, PODLOGA + 6); t.lineTo(x - 40, y1); t.stroke(); }
+  return c;
+}
+function rysujLampki(t) {
+  for (let i = 0, x = -ox / sk; x <= (W - ox) / sk; x += 50, i++) {
+    const k = ["#ff5252", "#ffd54f", "#69f0ae", "#40c4ff"][i % 4], u = (x % 200 + 200) % 200 / 200, y = 70 + 4 * 48 * u * (1 - u) * 1.0;
+    const sw = 0.5 + 0.5 * Math.sin(t / 300 + i * 1.3);
+    g.fillStyle = k; g.globalAlpha = 0.25 + sw * 0.75; g.beginPath(); g.arc(x, y + 9, 7, 0, 7); g.fill();
+    g.globalAlpha = 0.18 * sw; g.beginPath(); g.arc(x, y + 9, 20, 0, 7); g.fill(); g.globalAlpha = 1;
+  }
+}
+function shade(h, k) { const n = parseInt(h.slice(1), 16), r = n >> 16, gg = (n >> 8) & 255, b = n & 255, f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return `rgb(${f(r)},${f(gg)},${f(b)})`; }
+function rysujPrezent(p) {
+  g.save(); g.translate(p.x, p.y); g.rotate(p.kat || 0); const s = ROZM[p.roz].s;
+  g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 10; g.shadowOffsetY = 5;
+  if (p.typ === "wegiel") {
+    const gr = g.createRadialGradient(-s * 0.2, -s * 0.25, 2, 0, 0, s * 0.6); gr.addColorStop(0, "#5a5a5a"); gr.addColorStop(1, "#111"); g.fillStyle = gr;
+    g.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, r = s * (0.42 + ((i * 7) % 5) * 0.04); i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); g.restore(); return;
+  }
+  const kol = p.typ === "zloto" ? "#e2b13c" : p.kol, wst = p.typ === "zloto" ? "#fff6c8" : p.wst, [w, h] = wymiary(p);
+  const gr = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); gr.addColorStop(0, shade(kol, 0.25)); gr.addColorStop(0.5, kol); gr.addColorStop(1, shade(kol, -0.3)); g.fillStyle = gr;
+  if (p.ksz === "walec") { g.beginPath(); g.ellipse(0, h * 0.35, w * 0.42, h * 0.14, 0, 0, Math.PI); g.lineTo(-w * 0.42, -h * 0.35); g.ellipse(0, -h * 0.35, w * 0.42, h * 0.14, 0, Math.PI, 0, true); g.closePath(); g.fill(); g.shadowColor = "transparent"; g.fillStyle = shade(kol, 0.35); g.beginPath(); g.ellipse(0, -h * 0.35, w * 0.42, h * 0.14, 0, 0, 7); g.fill(); g.fillStyle = wst; g.fillRect(-w * 0.42, -h * 0.05, w * 0.84, h * 0.12); }
+  else { g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, s * 0.08); g.fill(); g.shadowColor = "transparent"; g.fillStyle = shade(kol, 0.3); g.fillRect(-w / 2, -h / 2, w, h * 0.16); g.fillStyle = wst; g.fillRect(-s * 0.07, -h / 2, s * 0.14, h); g.fillRect(-w / 2, -s * 0.07, w, s * 0.14); }
+  g.shadowColor = "transparent"; g.fillStyle = wst; const ky = p.ksz === "walec" ? -h * 0.42 : -h / 2;
+  g.beginPath(); g.ellipse(-s * 0.15, ky - s * 0.07, s * 0.17, s * 0.1, -0.5, 0, 7); g.ellipse(s * 0.15, ky - s * 0.07, s * 0.17, s * 0.1, 0.5, 0, 7); g.fill(); g.beginPath(); g.arc(0, ky - s * 0.04, s * 0.06, 0, 7); g.fill();
+  if (p.typ === "zloto") { g.fillStyle = "#fff"; for (let i = 0; i < 4; i++) { const a = performance.now() / 300 + i * 1.57; g.globalAlpha = 0.7; g.beginPath(); g.arc(Math.cos(a) * s * 0.75, Math.sin(a) * s * 0.75, 4, 0, 7); g.fill(); } g.globalAlpha = 1; }
+  if (p.roz === "L" && p.typ !== "wegiel") { g.fillStyle = "rgba(0,0,0,.55)"; g.font = "800 15px system-ui"; g.textAlign = "center"; g.fillText("CIĘŻKA", 0, h / 2 - 9); }
+  g.restore();
+}
+function rysujSanie(S, i) {
+  const w = S.x1 - S.x0, cx = (S.x0 + S.x1) / 2, y = PODLOGA, kol = S.kol ? SANIE_KOL[S.kol].kol : "#c62828";
+  g.save();
+  g.strokeStyle = "#e2b13c"; g.lineWidth = 9; g.lineCap = "round"; g.beginPath(); g.moveTo(S.x0 + 10, y - 8); g.lineTo(S.x1 - 30, y - 8); g.quadraticCurveTo(S.x1 + 12, y - 8, S.x1 - 4, y - 50); g.stroke();
+  g.lineWidth = 6; [0.25, 0.7].forEach(f => { g.beginPath(); g.moveTo(S.x0 + w * f, y - 8); g.lineTo(S.x0 + w * f, y - 30); g.stroke(); });
+  // pudło sań (przód zakręcony)
+  const gr = g.createLinearGradient(0, y - 130, 0, y - 28); gr.addColorStop(0, shade(kol, 0.2)); gr.addColorStop(1, shade(kol, -0.35)); g.fillStyle = gr;
+  g.beginPath(); g.moveTo(S.x0, y - 120); g.lineTo(S.x0 + 20, y - 30); g.lineTo(S.x1 - 26, y - 30); g.quadraticCurveTo(S.x1 + 6, y - 60, S.x1 - 6, y - 140); g.quadraticCurveTo(S.x1 - 30, y - 150, S.x1 - 40, y - 112); g.lineTo(S.x0, y - 120); g.fill();
+  g.strokeStyle = "#e2b13c"; g.lineWidth = 4; g.stroke();
+  // zawartość: stos paczek
+  const n = Math.min(12, S.ile || 0); for (let k = 0; k < n; k++) { const c = S.kolory[k % S.kolory.length]; g.fillStyle = c; const bx = S.x0 + 22 + (k % 5) * (w - 70) / 5, by = y - 150 - Math.floor(k / 5) * 26 - (k % 2) * 6; g.fillRect(bx, by, 36, 34); g.fillStyle = "#fff8"; g.fillRect(bx + 15, by, 6, 34); }
+  g.fillStyle = shade(kol, -0.15); g.fillRect(S.x0 + 2, y - 122, w - 44, 14);
+  // tabliczka
+  if (S.kol) { g.fillStyle = "#fffaf0"; g.beginPath(); g.roundRect(cx - 62, y - 92, 124, 36, 10); g.fill(); g.fillStyle = kol; g.font = "900 18px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("▼ " + SANIE_KOL[S.kol].nazwa.toUpperCase(), cx - 6, y - 74); }
+  g.fillStyle = "#fff"; g.font = "800 20px system-ui"; g.textAlign = "center"; g.fillText("🎁 " + (S.ile || 0), cx - 6, y - 44 + (S.kol ? 0 : -20));
+  g.restore();
+}
+function rysujKosz() {
+  const { x0, x1 } = KOSZ, y = PODLOGA;
+  g.fillStyle = "#4b5563"; g.beginPath(); g.moveTo(x0, y - 120); g.lineTo(x1, y - 120); g.lineTo(x1 - 12, y); g.lineTo(x0 + 12, y); g.fill();
+  g.fillStyle = "#374151"; g.fillRect(x0 - 6, y - 128, x1 - x0 + 12, 14);
+  g.strokeStyle = "#6b7280"; g.lineWidth = 3; for (let x = x0 + 28; x < x1 - 10; x += 26) { g.beginPath(); g.moveTo(x, y - 106); g.lineTo(x - 2, y - 12); g.stroke(); }
+  g.fillStyle = "#facc15"; g.font = "900 18px system-ui"; g.textAlign = "center"; g.fillText("WĘGIEL", (x0 + x1) / 2, y - 58); g.font = "26px system-ui"; g.fillText("🗑️", (x0 + x1) / 2, y - 28);
+}
+function ogniwo(x1, y1, x2, y2, s1, s2, kol) {
+  const a = Math.atan2(y2 - y1, x2 - x1), d = Math.hypot(x2 - x1, y2 - y1);
+  g.save(); g.translate(x1, y1); g.rotate(a);
+  const gr = g.createLinearGradient(0, -s1, 0, s1); gr.addColorStop(0, shade(kol, 0.35)); gr.addColorStop(0.45, kol); gr.addColorStop(1, shade(kol, -0.4)); g.fillStyle = gr;
+  g.beginPath(); g.moveTo(0, -s1); g.lineTo(d, -s2); g.arc(d, 0, s2, -Math.PI / 2, Math.PI / 2); g.lineTo(0, s1); g.arc(0, 0, s1, Math.PI / 2, -Math.PI / 2); g.fill();
+  g.fillStyle = "rgba(0,0,0,.18)"; g.fillRect(s1 * 0.8, s1 * 0.25, d - s1 * 1.6, 5);
+  g.strokeStyle = "#111827"; g.lineWidth = 4; g.beginPath(); g.moveTo(s1 * 0.6, -s1 * 0.55); g.bezierCurveTo(d * 0.4, -s1 * 1.1, d * 0.6, -s2 * 1.2, d - s2 * 0.6, -s2 * 0.6); g.stroke();  // przewód
+  g.restore();
+}
+function przegub(x, y, r) {
+  const gr = g.createRadialGradient(x - r * 0.3, y - r * 0.3, 2, x, y, r); gr.addColorStop(0, "#9ca3af"); gr.addColorStop(1, "#374151"); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  g.fillStyle = "#facc15"; g.beginPath(); g.arc(x, y, r * 0.45, 0, 7); g.fill(); g.fillStyle = "#111827"; g.beginPath(); g.arc(x, y, r * 0.18, 0, 7); g.fill();
+}
+function rysujRobota(t) {
+  const A = RAMIE, p = prosta(R.q1, R.q2);
+  g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(A.bx, PODLOGA + 4, 120, 14, 0, 0, 7); g.fill();
+  g.fillStyle = "rgba(0,0,0,.18)"; g.beginPath(); g.ellipse(R.gx, PODLOGA + 4, 40, 7, 0, 0, 7); g.fill();
+  // cokół w pasy ostrzegawcze
+  g.fillStyle = "#1f2937"; g.beginPath(); g.roundRect(A.bx - 105, PODLOGA - 50, 210, 50, 8); g.fill();
+  g.save(); g.beginPath(); g.rect(A.bx - 105, PODLOGA - 22, 210, 14); g.clip(); for (let x = A.bx - 120; x < A.bx + 110; x += 28) { g.fillStyle = "#facc15"; g.beginPath(); g.moveTo(x, PODLOGA - 8); g.lineTo(x + 14, PODLOGA - 8); g.lineTo(x + 28, PODLOGA - 22); g.lineTo(x + 14, PODLOGA - 22); g.fill(); } g.restore();
+  // korpus obrotowy
+  const kg = g.createLinearGradient(A.bx - 70, 0, A.bx + 70, 0); kg.addColorStop(0, "#b45309"); kg.addColorStop(0.4, "#f59e0b"); kg.addColorStop(1, "#92400e"); g.fillStyle = kg;
+  g.beginPath(); g.moveTo(A.bx - 80, PODLOGA - 50); g.lineTo(A.bx - 58, A.sy - 10); g.lineTo(A.bx + 58, A.sy - 10); g.lineTo(A.bx + 80, PODLOGA - 50); g.fill();
+  g.fillStyle = "#111827"; g.font = "900 22px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("RB-24", A.bx, PODLOGA - 92);
+  const ledk = R.trzyma ? "#40c4ff" : R.zamkn ? "#ff5252" : "#69f0ae"; g.fillStyle = ledk; g.shadowColor = ledk; g.shadowBlur = 16; g.beginPath(); g.arc(A.bx + 38, PODLOGA - 92, 7, 0, 7); g.fill(); g.shadowBlur = 0;
+  // ramię
+  ogniwo(A.sx, A.sy, p.ex, p.ey, 44, 32, "#f59e0b");
+  ogniwo(p.ex, p.ey, p.wx, p.wy, 30, 22, "#f59e0b");
+  przegub(A.sx, A.sy, 46); przegub(p.ex, p.ey, 34);
+  // czapka Mikołaja na barku
+  g.save(); g.translate(A.sx, A.sy - 40); g.rotate(Math.sin(t / 500) * 0.08);
+  g.fillStyle = "#d32f2f"; g.beginPath(); g.moveTo(-34, 0); g.quadraticCurveTo(-8, -70, 44, -46); g.quadraticCurveTo(18, -30, 30, 0); g.fill();
+  g.fillStyle = "#fff"; g.beginPath(); g.roundRect(-40, -8, 76, 18, 9); g.fill(); g.beginPath(); g.arc(46, -46, 11, 0, 7); g.fill(); g.restore();
+  // nadgarstek + chwytak (zawsze pionowo w dół)
+  const wx = p.wx, wy = p.wy; przegub(wx, wy, 24);
+  g.fillStyle = "#4b5563"; g.beginPath(); g.roundRect(wx - 46, wy + 12, 92, 26, 7); g.fill(); g.fillStyle = "#9ca3af"; g.fillRect(wx - 46, wy + 14, 92, 5);
+  const ots = R.trzyma ? wymiary(R.trzyma)[0] / 2 + 6 : 8 + R.otw * 46, dl = 64;
+  for (const sgn of [-1, 1]) { const fx = wx + sgn * ots; g.fillStyle = "#6b7280"; g.beginPath(); g.roundRect(fx - (sgn > 0 ? 0 : 14), wy + 30, 14, dl, 5); g.fill(); g.fillStyle = "#111827"; g.fillRect(fx - (sgn > 0 ? 0 : 14) + (sgn > 0 ? 0 : 10), wy + 52, 4, dl - 24); g.fillStyle = "#374151"; g.beginPath(); g.moveTo(fx, wy + 30 + dl); g.lineTo(fx - sgn * 16, wy + 30 + dl); g.lineTo(fx, wy + 30 + dl - 14); g.fill(); }
+  g.fillStyle = ledk; g.shadowColor = ledk; g.shadowBlur = 12; g.beginPath(); g.arc(wx, wy + 25, 5, 0, 7); g.fill(); g.shadowBlur = 0;
+  return p;
+}
+function rysujKinematyke(p) {
+  const A = RAMIE; g.save();
+  g.setLineDash([10, 10]); g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 2; g.beginPath(); g.arc(A.sx, A.sy, A.L1 + A.L2, Math.PI, 2 * Math.PI); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = "#40c4ff"; g.lineWidth = 3; g.beginPath(); g.moveTo(A.sx, A.sy); g.lineTo(p.ex, p.ey); g.lineTo(p.wx, p.wy); g.stroke();
+  const k1 = -R.q1 * 180 / Math.PI, k2 = 180 - Math.abs(katR(R.q2 - R.q1)) * 180 / Math.PI;
+  g.strokeStyle = "#ffd54f"; g.lineWidth = 4; g.beginPath(); g.arc(A.sx, A.sy, 70, Math.min(0, R.q1), Math.max(0, R.q1)); g.stroke();
+  g.beginPath(); g.moveTo(A.sx, A.sy); g.lineTo(A.sx + 90, A.sy); g.strokeStyle = "rgba(255,213,79,.5)"; g.lineWidth = 2; g.stroke();
+  const etyk = (x, y, txt) => { g.font = "800 19px system-ui"; const w = g.measureText(txt).width + 18; g.fillStyle = "#10151ee0"; g.beginPath(); g.roundRect(x, y - 16, w, 32, 9); g.fill(); g.fillStyle = "#ffd54f"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(txt, x + 9, y); };
+  etyk(A.sx + 60, A.sy + 46, `bark θ₁ = ${k1.toFixed(0)}°`); etyk(p.ex + 40, p.ey - 10, `łokieć θ₂ = ${k2.toFixed(0)}°`);
+  etyk(p.gx + 56, p.gy + 40, `chwytak (${Math.round(p.gx)}, ${Math.round(PODLOGA - p.gy)})`);
+  g.restore();
+}
+function rysujCel() {
+  const x = clamp(cel.x, 30, LW - 30), y = clamp(cel.y, 40, PODLOGA - 34);
+  g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 18, 0, 7); g.moveTo(x - 30, y); g.lineTo(x - 10, y); g.moveTo(x + 10, y); g.lineTo(x + 30, y); g.moveTo(x, y - 30); g.lineTo(x, y - 10); g.moveTo(x, y + 10); g.lineTo(x, y + 30); g.stroke();
+}
+let efekty = [];
+function napis(x, y, txt, kol) { const t = performance.now(); efekty.push({ x, y, txt, kol, t }); for (let i = 0; i < 12; i++) efekty.push({ x, y, vx: rnd(-260, 260), vy: rnd(-380, -60), kol, t, iskra: true }); }
+
+/* ================= gra ================= */
+function nowaGra(poz) {
+  const P = POZIOMY[poz]; wybPoz = poz;
+  const sanie = ukladSan(P).map(s => ({ ...s, ile: 0, kolory: [] }));
+  gra = { poz, P, sanie, prezenty: [], pkt: 0, dostarczone: 0, zlapane: 0, upuszczone: 0, pomylki: 0, wegielKosz: 0, combo: 0, maxCombo: 0, czas: P.czas, doNast: 0.6, koniec: false, t: 0 };
+  R.trzyma = null; R.zamkn = false; R.otw = 1; cel.x = 800; cel.y = 420; efekty = [];
+  document.body.classList.add("wGrze"); $("#eStart").hidden = true; $("#eKoniec").hidden = true; $("#hud").hidden = false; $("#hudPoz").textContent = poz + 1;
+  $("#bChwyt").hidden = !(trybC === "reczny" && ster === "mysz" && matchMedia("(pointer: coarse)").matches) && !window.__pokazChwyt;
+  ustawChwyt(false); aktualizujHud();
+  const wsk = ster === "dlonie" ? (trybC === "reczny" ? "✋ Ruszaj dłonią – szczypnij palcami albo zaciśnij pięść, żeby chwycić" : "✋ Ruszaj dłonią – chwytak sam łapie i puszcza nad saniami")
+    : trybC === "auto" ? "🤖 Prowadź chwytak do paczki – złapie ją sam i puści nad saniami" : matchMedia("(pointer: coarse)").matches ? "👆 Przesuwaj palcem, przyciskiem ✊ chwytasz i puszczasz" : "🖱️ Ruszaj myszą, trzymaj przycisk = chwyć, puść = upuść (lub spacja)";
+  $("#wskazowka").textContent = wsk; $("#wskazowka").hidden = false;
+  zglos("robot", "start", { gracz: $("#nick").value.trim() || "gracz", pozycja: P.nazwa, tryb: ster + "/" + trybC });
+  odliczIStart();
+}
+function odliczIStart() {
+  gra.pauza = true; let n = 3; const o = $("#odliczanie"); o.hidden = false; o.textContent = n;
+  const iv = setInterval(() => { n--; if (n > 0) { o.textContent = n; dzwiek("start"); } else { clearInterval(iv); o.textContent = "START!"; dzwiek("start"); setTimeout(() => o.hidden = true, 600); if (gra) { gra.pauza = false; muzykaGraj(true); } } }, 800);
+  dzwiek("start");
+}
+function punkty(n, x, y, kol, txt) {
+  if (n > 0) { gra.combo++; gra.maxCombo = Math.max(gra.maxCombo, gra.combo); const m = gra.combo >= 10 ? 3 : gra.combo >= 5 ? 2 : 1; n *= m; txt = txt || "+" + n; if (m > 1) txt += ` (x${m})`; }
+  gra.pkt = Math.max(0, gra.pkt + n); napis(x, y, txt || String(n), kol); aktualizujHud();
+}
+function wyladowal(p) {
+  const [w, h] = wymiary(p), dol = p.y + h / 2;
+  if (p.stan === "spada") {   // paczka, której robot nie złapał, nie liczy się – nawet jeśli sama wpadnie do sań lub kosza
+    const wSrodku = gra.sanie.some(S => p.x > S.x0 + 12 && p.x < S.x1 - 30) || (gra.P.kosz && p.x > KOSZ.x0 && p.x < KOSZ.x1);
+    if (dol >= (wSrodku ? PODLOGA - 110 : PODLOGA)) { p.stan = wSrodku ? "w" : "rozbity"; p.tR = 0; if (p.typ !== "wegiel") { gra.upuszczone++; gra.combo = 0; napis(p.x, PODLOGA - 60, "Ups!", "#ffab91"); dzwiek("upadek"); aktualizujHud(); } return true; }
+    return false;
+  }
+  for (const S of gra.sanie) if (p.x > S.x0 + 12 && p.x < S.x1 - 30 && dol > PODLOGA - 120) {
+    p.stan = "w";
+    if (p.typ === "wegiel") { gra.combo = 0; punkty(-3, p.x, PODLOGA - 170, "#9ca3af", "−3 węgiel w saniach!"); dzwiek("zle"); return true; }
+    S.ile++; S.kolory.push(p.typ === "zloto" ? "#e2b13c" : p.kol); gra.dostarczone++;
+    if (p.typ === "zloto") { punkty(5, p.x, PODLOGA - 170, "#ffd54f", "+5 złota!"); dzwiek("zloto"); }
+    else if (S.kol && p.kolNazwa !== S.kol) { gra.pomylki++; gra.combo = 0; punkty(-1, p.x, PODLOGA - 170, "#ff8a80", "−1 złe sanie"); dzwiek("zle"); }
+    else { punkty(ROZM[p.roz].pkt, p.x, PODLOGA - 170, "#69f0ae"); dzwiek("dostawa"); }
+    return true;
+  }
+  if (gra.P.kosz && p.x > KOSZ.x0 && p.x < KOSZ.x1 && dol > PODLOGA - 120) {
+    p.stan = "w"; if (p.typ === "wegiel") { gra.wegielKosz++; punkty(2, p.x, PODLOGA - 170, "#d1d5db", "+2 do kosza"); dzwiek("kosz"); } else { gra.upuszczone++; gra.combo = 0; napis(p.x, PODLOGA - 170, "Ups! Prezent w koszu", "#ff8a80"); dzwiek("zle"); aktualizujHud(); }
+    return true;
+  }
+  if (dol >= PODLOGA) { p.stan = "rozbity"; p.tR = 0; if (p.typ !== "wegiel") { gra.upuszczone++; gra.combo = 0; napis(p.x, PODLOGA - 60, "Ups!", "#ffab91"); dzwiek("upadek"); aktualizujHud(); } return true; }
+  return false;
+}
+function krok(dt) {
+  if (!gra || gra.koniec || gra.pauza) return;
+  gra.t += dt; gra.czas -= dt;
+  if (gra.czas <= 0) { gra.czas = 0; koniecPoziomu(); return; }
+  gra.doNast -= dt; if (gra.doNast <= 0) { gra.prezenty.push(nowyPrezent(gra.P)); gra.doNast = gra.P.co * rnd(0.6, 1.35); }
+  krokRamienia(dt);
+  const wiatr = gra.P.wiatr * Math.sin(gra.t * 0.5);
+  for (const p of gra.prezenty) {
+    if (p.stan === "spada") { p.y += p.vy * dt; p.x += (Math.sin(gra.t * 1.4 + p.faza) * 14 + wiatr) * dt; p.kat += p.w * 0.3 * dt; wyladowal(p); }
+    else if (p.stan === "leci") { p.vy += 1500 * dt; p.vx *= 1 - 0.25 * dt; p.vx += wiatr * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.kat += p.w * dt; if (p.x < 20 || p.x > LW - 20) { p.vx *= -0.5; p.x = clamp(p.x, 20, LW - 20); } wyladowal(p); }
+    else if (p.stan === "trzymany") { const [, h] = wymiary(p); p.x = R.gx; p.y = R.gy + h / 2 - 6; p.kat *= 0.8; }
+    else if (p.stan === "rozbity") p.tR += dt;
+  }
+  gra.prezenty = gra.prezenty.filter(p => p.stan !== "w" && !(p.stan === "rozbity" && p.tR > 0.9));
+  // tryb automatyczny: chwytak sam łapie paczkę w zasięgu i puszcza ją nad saniami / koszem
+  if (trybC === "auto") {
+    if (!R.trzyma && !R.zamkn) { const p = nadCelem(R.gx) ? null : coWChwytaku(); if (p) ustawChwyt(true); }
+    else if (R.zamkn && !R.trzyma && R.otw < 0.05) ustawChwyt(false);
+    else if (R.trzyma && nadCelem(R.gx)) ustawChwyt(false);
+  }
+  if (Math.floor(gra.czas) !== gra._s) { gra._s = Math.floor(gra.czas); $("#hudCzas").textContent = Math.ceil(gra.czas); }
+}
+function nadCelem(x) { return gra.sanie.some(S => x > S.x0 + 20 && x < S.x1 - 40) || (gra.P.kosz && x > KOSZ.x0 + 10 && x < KOSZ.x1 - 10); }
+function aktualizujHud() {
+  if (!gra) return; $("#hudPkt b").textContent = gra.pkt; $("#hudCzas").textContent = Math.ceil(gra.czas);
+  $("#hudCel span").textContent = `${gra.pkt}/${gra.P.cel}`; $("#hudCel u").style.width = Math.min(100, gra.pkt / gra.P.cel * 100) + "%";
+  const m = gra.combo >= 10 ? 3 : gra.combo >= 5 ? 2 : 1; $("#hudCombo").hidden = m < 2; $("#hudCombo b").textContent = m;
+}
+function gwiazdki(pkt, P) { return pkt >= P.cel * 1.6 ? 3 : pkt >= P.cel * 1.25 ? 2 : pkt >= P.cel ? 1 : 0; }
+function koniecPoziomu(przerwane) {
+  if (!gra || gra.koniec) return; gra.koniec = true; muzykaGraj(false); document.body.classList.remove("wGrze");
+  if (R.trzyma) { R.trzyma = null; } R.zamkn = false;
+  $("#bChwyt").hidden = true; $("#wskazowka").hidden = true;
+  if (przerwane) { pokazStart(); return; }
+  const P = gra.P, gw = gwiazdki(gra.pkt, P), stary = rekordy[gra.poz] || { pkt: 0, gw: 0 };
+  const nowyRek = gra.pkt > stary.pkt; rekordy[gra.poz] = { pkt: Math.max(stary.pkt, gra.pkt), gw: Math.max(stary.gw, gw) };
+  try { localStorage.setItem("robot-rekordy", JSON.stringify(rekordy)); } catch {}
+  zglos("robot", "wynik", { gracz: $("#nick").value.trim() || "gracz", pozycja: P.nazwa, tryb: ster + "/" + trybC, pkt: gra.pkt, zlapane: gra.dostarczone });
+  $("#kTytul").textContent = gw ? `✅ Zmiana zaliczona – ${P.nazwa}` : `Koniec zmiany – ${P.nazwa}`;
+  $("#kGw").textContent = "★".repeat(gw) + "☆".repeat(3 - gw); $("#kPkt").textContent = gra.pkt + " pkt";
+  const sk = gra.zlapane ? Math.round(gra.dostarczone / gra.zlapane * 100) : 0;
+  $("#kSt").innerHTML = [["🎁 Dostarczone do sań", gra.dostarczone], ["✊ Złapane chwytakiem", gra.zlapane], ["🎯 Skuteczność dostaw", sk + "%"], ["💥 Upuszczone", gra.upuszczone], P.sortuj ? ["❌ Pomyłki w sortowaniu", gra.pomylki] : null, P.kosz ? ["🗑️ Węgiel w koszu", gra.wegielKosz] : null, ["🔥 Najdłuższa seria", gra.maxCombo], ["🏆 Rekord poziomu", rekordy[gra.poz].pkt + (nowyRek ? " (nowy!)" : "")]].filter(Boolean).map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+  $("#kOpis").textContent = gw ? (gra.poz < POZIOMY.length - 1 ? "Następny poziom odblokowany!" : "Robot gotowy na Wigilię – brawo!") : `Do zaliczenia potrzeba ${P.cel} pkt. Spróbuj jeszcze raz!`;
+  $("#kAkcje").innerHTML = ""; const b = (t, kl, f) => { const e = document.createElement("button"); e.className = "btn " + kl; e.textContent = t; e.onclick = f; $("#kAkcje").append(e); };
+  b("☰ Menu", "", pokazStart); b("↻ Jeszcze raz", "", () => nowaGra(gra.poz));
+  if (gw && gra.poz < POZIOMY.length - 1) b("▶ Następny poziom", "g", () => nowaGra(gra.poz + 1));
+  $("#hud").hidden = true; $("#eKoniec").hidden = false;
+}
+
+/* ================= pętla ================= */
+let tPop = performance.now();
+function petla(t) {
+  const dt = Math.min(0.05, (t - tPop) / 1000); tPop = t; krok(dt);
+  if (!gra || gra.pauza) krokRamienia(dt);
+  if (!tloC) tloC = zrobTlo();
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(tloC, 0, 0);
+  g.setTransform(D * sk, 0, 0, D * sk, D * ox, D * oy);
+  rysujLampki(t);
+  const sanie = gra ? gra.sanie : ukladSan(POZIOMY[wybPoz]).map(s => ({ ...s, ile: 0, kolory: [] }));
+  if (gra ? gra.P.kosz : POZIOMY[wybPoz].kosz) rysujKosz();
+  sanie.forEach(rysujSanie);
+  if (gra) for (const p of gra.prezenty) if (p.stan !== "trzymany") { if (p.stan === "rozbity") { g.globalAlpha = Math.max(0, 1 - p.tR / 0.9); rysujPrezent(p); g.globalAlpha = 1; } else rysujPrezent(p); }
+  if (gra && !gra.koniec) rysujCel();
+  const pp = rysujRobota(t);
+  if (R.trzyma) rysujPrezent(R.trzyma);
+  if (kinem) rysujKinematyke(pp);
+  const now = performance.now();
+  efekty = efekty.filter(e => now - e.t < 1100);
+  for (const e of efekty) { const a = (now - e.t) / 1000;
+    if (e.iskra) { g.fillStyle = e.kol; g.globalAlpha = Math.max(0, 1 - a * 1.4); g.beginPath(); g.arc(e.x + e.vx * a, e.y + e.vy * a + 600 * a * a, 5, 0, 7); g.fill(); }
+    else { g.globalAlpha = Math.max(0, 1 - a); g.font = "900 34px system-ui"; g.textAlign = "center"; g.lineWidth = 6; g.strokeStyle = "#000a"; g.strokeText(e.txt, e.x, e.y - a * 80); g.fillStyle = e.kol; g.fillText(e.txt, e.x, e.y - a * 80); }
+    g.globalAlpha = 1; }
+  requestAnimationFrame(petla);
+}
+requestAnimationFrame(petla);
+
+/* ================= muzyka ================= */
+let muz = null, muzWl = (() => { try { return localStorage.getItem("robot-muzyka") !== "0"; } catch { return true; } })();
+function muzykaGraj(wl) { if (wl && muzWl) { muz ||= muzyka("jingle"); muz.start(); } else muz?.stop(); $("#bMuz").textContent = muzWl ? "🎵" : "🔇"; }
+$("#bMuz").onclick = () => { muzWl = !muzWl; try { localStorage.setItem("robot-muzyka", muzWl ? "1" : "0"); } catch {} muzykaGraj(!!gra && !gra.koniec && !gra.pauza); };
+$("#bKin").onclick = () => { kinem = !kinem; $("#bKin").classList.toggle("wl", kinem); try { localStorage.setItem("robot-kin", kinem ? "1" : "0"); } catch {} };
+$("#bKin").classList.toggle("wl", kinem);
+$("#bWyjdz").onclick = () => koniecPoziomu(true);
+
+/* ================= menu ================= */
+function odblokowany(i) { return i === 0 || new URLSearchParams(location.search).has("wszystkie") || (rekordy[i - 1]?.gw || 0) > 0; }
+function pokazStart() {
+  gra = null; $("#hud").hidden = true; $("#eKoniec").hidden = true; $("#eStart").hidden = false; $("#bChwyt").hidden = true; $("#wskazowka").hidden = true; muzykaGraj(false);
+  $$("#sterowanie .btn").forEach(b => b.classList.toggle("wyb", b.dataset.s === ster));
+  $$("#trybChwytaka .btn").forEach(b => b.classList.toggle("wyb", b.dataset.c === trybC));
+  $("#opisSter").textContent = ster === "dlonie" ? "Kamera widzi Twoją dłoń: ruch dłoni prowadzi chwytak, szczypnięcie lub zaciśnięta pięść chwyta paczkę, otwarta dłoń ją puszcza." : "Komputer: ruszaj myszą, trzymaj przycisk, żeby chwycić, puść, żeby upuścić (albo spacja). Telefon/tablet: przesuwaj palcem, chwytasz dużym przyciskiem ✊.";
+  if (!odblokowany(wybPoz)) wybPoz = 0;
+  $("#poziomy").innerHTML = POZIOMY.map((P, i) => { const r = rekordy[i], ok = odblokowany(i); return `<button class="btn ${i === wybPoz ? "wyb" : ""}" data-p="${i}" ${ok ? "" : "disabled"}><b>${ok ? i + 1 : "🔒"}</b>${P.nazwa}<small>${"★".repeat(r?.gw || 0)}${"☆".repeat(3 - (r?.gw || 0))}</small></button>`; }).join("");
+  $$("#poziomy .btn").forEach(b => b.onclick = () => { wybPoz = +b.dataset.p; pokazStart(); });
+  const P = POZIOMY[wybPoz]; $("#opisPoz").textContent = `${P.opis} Cel: ${P.cel} pkt w ${P.czas} s.` + (rekordy[wybPoz] ? ` Twój rekord: ${rekordy[wybPoz].pkt} pkt.` : "");
+}
+$$("#sterowanie .btn").forEach(b => b.onclick = () => { ster = b.dataset.s; localStorage.setItem("robot-ster", ster); pokazStart(); });
+$$("#trybChwytaka .btn").forEach(b => b.onclick = () => { trybC = b.dataset.c; localStorage.setItem("robot-chwytak", trybC); pokazStart(); });
+$("#nick").value = localStorage.getItem("prezenty-nick") || localStorage.getItem("robot-nick") || "";
+$("#nick").onchange = () => localStorage.setItem("robot-nick", $("#nick").value.trim());
+$("#bGraj").onclick = async () => {
+  audio().resume?.();
+  if (ster === "dlonie" && !dlonieStop) { try { await wlaczDlonie(); } catch (e) { console.warn(e); ster = "mysz"; localStorage.setItem("robot-ster", ster); pokazStart(); $("#opisSter").textContent = "⚠️ Nie udało się włączyć kamery – sterujesz myszą lub dotykiem."; return; } }
+  if (ster !== "dlonie" && dlonieStop) wylaczDlonie();
+  nowaGra(wybPoz);
+};
+pokazStart();
+zglos("robot", "otwarcie", {});
+
+window.__robot = { get gra() { return gra; }, R, cel, POZIOMY, ustawChwyt, prosta, odwrotna, nowaGra, koniecPoziomu, set tryb(v) { trybC = v; } };
+</script>
+</body>
+</html>
