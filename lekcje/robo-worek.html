@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Robo-worek – łap prezenty ramieniem robota</title>
+<script src="../wersja.js"></script>
+<script src="../anioly/lib/qrcode.js"></script>
+<style>
+  :root { --ink: #3a2414; --t2: #7a5a3f; --akc: #c0392b; --panel: #fffaf0; --linia: #ead9bf; --zl: #e2b13c; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2116; color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #wideo { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+  #gra { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+  #dlonieWarstwa { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+  #podglad { position: fixed; right: 10px; bottom: 10px; width: 150px; border-radius: 12px; transform: scaleX(-1); z-index: 3; opacity: .85; border: 2px solid #fffaf0; }
+  .ekran { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; overflow: auto; background: radial-gradient(120% 90% at 50% 30%, #1f5136ee, #0b2116f2); }
+  .karta { background: var(--panel); border-radius: 22px; padding: 20px; width: 100%; max-width: 560px; box-shadow: 0 14px 50px #0008; }
+  h1 { margin: 0 0 4px; font-size: 28px; } h2 { margin: 14px 0 8px; font-size: 15px; color: var(--t2); text-transform: uppercase; letter-spacing: .05em; }
+  p.m { color: var(--t2); margin: 4px 0 10px; }
+  .btn { border: 0; border-radius: 14px; padding: 12px 16px; font: 800 15px system-ui; background: #fff; color: var(--ink); cursor: pointer; box-shadow: 0 2px 0 #0002, 0 0 0 2px var(--linia) inset; }
+  .btn.g { background: var(--akc); color: #fff; box-shadow: 0 3px 0 #7a1d14; } .btn.z { background: #2e7d32; color: #fff; box-shadow: 0 3px 0 #1b4d1e; }
+  .btn:disabled { opacity: .5; } .btn.wyb { box-shadow: 0 0 0 3px var(--akc) inset; background: #fff3ee; }
+  .siatka { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .siatka .btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; font-size: 13px; } .siatka .btn span { font-size: 28px; }
+  .rzad { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .rzad .btn { flex: 1; }
+  input.nick { width: 100%; padding: 12px; border-radius: 12px; border: 2px solid var(--linia); font: 600 16px system-ui; }
+  .druzyny { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; } .druzyny .btn { padding: 10px; }
+  .gracze { display: flex; flex-wrap: wrap; gap: 6px; } .gracze span { background: #fff; border: 2px solid var(--linia); border-radius: 99px; padding: 4px 10px; font-weight: 700; font-size: 13px; }
+  .gracze span.ja { border-color: var(--akc); }
+  .kod { font: 900 34px ui-monospace, monospace; letter-spacing: .15em; text-align: center; } #qr { width: 190px; height: 190px; image-rendering: pixelated; display: block; margin: 0 auto; background: #fff; border-radius: 12px; padding: 6px; }
+  table.rank { width: 100%; border-collapse: collapse; margin: 6px 0; } table.rank td, table.rank th { padding: 6px 8px; border-bottom: 1px solid var(--linia); text-align: left; } table.rank .n { text-align: right; } table.rank tr.ja { background: #fff3ee; font-weight: 800; }
+  table.rank tr.m1 td:first-child::before { content: "🥇 "; } table.rank tr.m2 td:first-child::before { content: "🥈 "; } table.rank tr.m3 td:first-child::before { content: "🥉 "; }
+  #hud { position: fixed; left: 0; right: 0; top: 0; z-index: 5; display: flex; gap: 8px; padding: 10px; padding-top: max(10px, env(safe-area-inset-top)); align-items: flex-start; pointer-events: none; }
+  .pill { background: #0e1a12cc; color: #fff; border-radius: 14px; padding: 6px 12px; font-weight: 800; font-size: 15px; backdrop-filter: blur(4px); }
+  .pill b { font-size: 22px; } #hudPkt b { color: #ffd54f; } #hudRank { margin-left: auto; font-size: 12.5px; font-weight: 600; max-width: 230px; } #hudRank div { display: flex; gap: 8px; justify-content: space-between; }
+  #bWyjdz { pointer-events: auto; }
+  #odliczanie { position: fixed; inset: 0; z-index: 12; display: grid; place-items: center; font: 900 120px system-ui; color: #fff; text-shadow: 0 6px 30px #000a; pointer-events: none; }
+  #wskazowka { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5; background: #0e1a12cc; color: #fff; padding: 8px 14px; border-radius: 14px; font-weight: 600; font-size: 13.5px; text-align: center; max-width: 92vw; pointer-events: none; }
+  .duza { font-size: 54px; font-weight: 900; text-align: center; margin: 6px 0; color: var(--akc); }
+  .qrtel { display: flex; gap: 12px; align-items: center; margin-top: 12px; padding: 10px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 2px var(--linia) inset; }
+  .qrtel img { width: 112px; height: 112px; image-rendering: pixelated; flex: none; } .qrtel b { font-size: 16px; } .qrtel.mocno { box-shadow: 0 0 0 3px var(--akc) inset; }
+</style>
+</head>
+<body>
+<video id="wideo" hidden muted playsinline></video>
+<canvas id="gra"></canvas>
+<canvas id="dlonieWarstwa" hidden></canvas>
+<video id="podglad" hidden muted playsinline></video>
+
+<div id="hud" hidden>
+  <button class="pill btn" id="bWyjdz" style="padding:8px 12px">✕</button>
+  <div class="pill">Poziom <b id="hudPoz">1</b></div>
+  <div class="pill" id="hudPkt">🎁 <b>0</b></div>
+  <div class="pill">⏱ <b id="hudCzas">0</b></div>
+  <div class="pill" id="hudCombo" hidden>🔥 x<b>2</b></div>
+  <button class="pill btn" id="bMuz" style="padding:8px 12px;pointer-events:auto" title="Muzyka">🎵</button>
+  <div class="pill" id="hudRank" hidden></div>
+</div>
+<div id="wskazowka" hidden></div>
+<div id="odliczanie" hidden></div>
+
+<!-- ekran startowy -->
+<div class="ekran" id="eStart"><div class="karta">
+  <div class="rzad" style="justify-content:space-between"><h1>🦾 Robo-worek</h1><a class="btn" href="../" style="flex:none;text-decoration:none">← Start</a></div>
+  <p class="m">Worek jest zamocowany na ramieniu robota – możesz nim sięgnąć w lewo, w prawo, wysoko i nisko. Łap prezenty otworem worka od góry. Małe paczki dają więcej punktów, złote – najwięcej. Uważaj na węgiel!</p>
+  <h2>Jak sterujesz ramieniem?</h2>
+  <div class="siatka" id="sterowanie" style="grid-template-columns:repeat(2,1fr)">
+    <button class="btn" data-s="dlonie"><span>✋</span>Gesty dłoni</button>
+    <button class="btn" data-s="mysz"><span>🖱️</span>Mysz / dotyk</button>
+  </div>
+  <p class="m" id="opisSter" style="margin-top:8px"></p>
+  <h2>Twoje imię</h2>
+  <input class="nick" id="nick" maxlength="20" placeholder="np. Ola">
+  <div class="rzad" style="margin-top:14px"><button class="btn g" id="bSolo">▶ Graj sam</button><button class="btn z" id="bPokoj">👥 Gra z innymi</button></div>
+  <p class="m" id="rekord" style="margin-top:10px"></p>
+  <div class="qrtel" id="qrTel" hidden><img id="qrTelImg" alt="Kod QR do gry na telefonie"><div><b>📱 Zagraj telefonem</b><br><small id="qrTelOpis"></small></div></div>
+</div></div>
+
+<!-- poczekalnia gry zespołowej -->
+<div class="ekran" id="eLobby" hidden><div class="karta">
+  <div class="rzad" style="justify-content:space-between"><h1>👥 Pokój gry</h1><button class="btn" id="bLobbyWyjdz" style="flex:none">✕</button></div>
+  <div id="lobbyHost">
+    <p class="m">Niech inni zeskanują kod – dołączą do tej samej gry. Ty startujesz wszystkich naraz.</p>
+    <img id="qr" alt="Kod QR pokoju"><div class="kod" id="kodPokoju">—</div>
+  </div>
+  <p class="m" id="lobbyGosc" hidden>Jesteś w pokoju <b id="kodPokoju2"></b>. Gospodarz wystartuje grę dla wszystkich.</p>
+  <h2>Wybierz drużynę</h2>
+  <div class="druzyny" id="druzyny"></div>
+  <h2>Gracze (<span id="ileGraczy">1</span>)</h2>
+  <div class="gracze" id="gracze"></div>
+  <div id="lobbyStart">
+    <h2>Poziom</h2>
+    <div class="rzad" id="wyborPoz"></div>
+    <button class="btn g" id="bStartWsz" style="width:100%;margin-top:14px;font-size:18px;padding:16px">▶ Start dla wszystkich</button>
+  </div>
+  <p class="m" id="lobbyCzekaj" hidden style="text-align:center;font-weight:700">⏳ Czekamy na start gospodarza…</p>
+  <p class="m" id="stanPol">🟡 Łączenie…</p>
+  <div id="rankLaczny"></div>
+</div></div>
+
+<!-- koniec poziomu -->
+<div class="ekran" id="eKoniec" hidden><div class="karta">
+  <h1 id="kTytul">Koniec poziomu</h1>
+  <div class="duza" id="kPkt">0</div>
+  <p class="m" id="kOpis" style="text-align:center"></p>
+  <div id="kRank"></div>
+  <div class="rzad" style="margin-top:12px" id="kAkcje"></div>
+</div></div>
+
+<script type="module">
+import { kanal, zglos, obecnosc } from "./przekaznik.js?v=69";
+import { muzyka } from "./muzyka.js?v=72";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const qp = new URLSearchParams(location.search);
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+function los(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ================= poziomy ================= */
+const POZIOMY = [
+  { nazwa: "Rozgrzewka", czas: 35, co: 0.95, v: [0.30, 0.40], wegiel: 0, zloto: 0.04, wiatr: 0, cel: 25 },
+  { nazwa: "Śnieżyca", czas: 40, co: 0.75, v: [0.34, 0.48], wegiel: 0.10, zloto: 0.06, wiatr: 0, cel: 40 },
+  { nazwa: "Prezentowa lawina", czas: 40, co: 0.58, v: [0.38, 0.55], wegiel: 0.14, zloto: 0.08, wiatr: 0.12, cel: 55 },
+  { nazwa: "Wichura", czas: 45, co: 0.5, v: [0.42, 0.6], wegiel: 0.17, zloto: 0.09, wiatr: 0.3, cel: 70 },
+  { nazwa: "Wigilijny finał", czas: 45, co: 0.4, v: [0.48, 0.7], wegiel: 0.2, zloto: 0.11, wiatr: 0.2, cel: 90 },
+];
+const DRUZYNY = [{ id: "czerwoni", nazwa: "Czerwone Czapki", kol: "#d32f2f", ik: "🎅" }, { id: "zieloni", nazwa: "Zielone Choinki", kol: "#2e7d32", ik: "🎄" }, { id: "zloci", nazwa: "Złote Gwiazdki", kol: "#e2b13c", ik: "⭐" }, { id: "niebiescy", nazwa: "Lodowe Bałwanki", kol: "#1e88e5", ik: "⛄" }];
+const KOL_P = ["#d32f2f", "#2e7d32", "#1e88e5", "#8e24aa", "#f06292", "#00897b", "#ef6c00", "#3949ab", "#c0ca33"], KOL_W = ["#ffd54f", "#ffffff", "#e2b13c", "#d32f2f", "#2e7d32", "#90caf9"];
+const KSZT = ["pudlo", "pudlo", "wysokie", "plaskie", "walec", "kula"];
+const ROZM = { S: { s: 0.075, pkt: 3 }, M: { s: 0.1, pkt: 2 }, L: { s: 0.13, pkt: 1 } };
+
+/* plan zrzutu: deterministyczny z ziarna – wszyscy gracze w rundzie dostają te same prezenty w tych samych chwilach */
+function planZrzutu(poz, seed) {
+  const r = los(seed), P = POZIOMY[poz], plan = []; let t = 0.6;
+  while (t < P.czas - 1.2) {
+    const typ = r() < P.wegiel ? "wegiel" : r() < P.zloto / (1 - P.wegiel || 1) ? "zloto" : "paczka";
+    const rk = r(), roz = typ === "wegiel" ? "M" : rk < 0.33 ? "S" : rk < 0.72 ? "M" : "L";
+    plan.push({ t, typ, roz, u: r() * 2 - 1, v: P.v[0] + r() * (P.v[1] - P.v[0]), ksz: KSZT[Math.floor(r() * KSZT.length)], kol: KOL_P[Math.floor(r() * KOL_P.length)], wst: KOL_W[Math.floor(r() * KOL_W.length)], obr: (r() - 0.5) * 2.4, faza: r() * 6.28 });
+    t += P.co * (0.55 + r() * 0.9);
+  }
+  return plan;
+}
+
+/* ================= stan ================= */
+const cv = $("#gra"), g = cv.getContext("2d");
+let W = 0, H = 0, D = 1, M = 0;   // M = min(W,H) – skala obiektów
+function rozmiar() { D = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; M = Math.min(W, H); cv.width = W * D; cv.height = H * D; g.setTransform(D, 0, 0, D, 0, 0); }
+addEventListener("resize", rozmiar); rozmiar();
+let ster = ["dlonie", "mysz"].includes(qp.get("ster")) ? qp.get("ster") : localStorage.getItem("roboworek-ster") || "mysz"; if (ster === "ar") ster = "mysz";
+let gra = null;            // { poz, plan, i, aktywne: [], pkt, zlapane, combo, t0, koniec, ... }
+let workX = 0.5;           // pozycja worka (0..1 szerokości) – mysz / dotyk / dłonie
+let yaw = 0, yaw0 = null, gamma = 0, maOrientacje = false;
+const ja = { uid: (() => { try { let u = sessionStorage.getItem("roboworek-uid"); if (!u) { u = uid(); sessionStorage.setItem("roboworek-uid", u); } return u; } catch { return uid(); } })(), nick: "", druzyna: "", host: false, od: Date.now() };
+const POKOJ = (qp.get("pokoj") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+let pokoj = null;          // { kod, ch, gracze, wyniki: { runda: [..] }, postep: {uid: {...}}, runda, start, startT, zagrane:Set, poz }
+
+/* ================= dźwięki (WebAudio, własne) ================= */
+let ac = null; const audio = () => ac || (ac = new (window.AudioContext || window.webkitAudioContext)());
+function dzwiek(rodz) { try { const a = audio(), t = a.currentTime, o = a.createOscillator(), v = a.createGain(); o.connect(v); v.connect(a.destination);
+  if (rodz === "zlap") { o.type = "triangle"; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(1320, t + 0.08); v.gain.setValueAtTime(0.18, t); v.gain.exponentialRampToValueAtTime(0.001, t + 0.25); o.start(t); o.stop(t + 0.26); }
+  else if (rodz === "zloto") { [1047, 1319, 1568].forEach((f, i) => { const o2 = a.createOscillator(), v2 = a.createGain(); o2.type = "sine"; o2.frequency.value = f; o2.connect(v2); v2.connect(a.destination); v2.gain.setValueAtTime(0.0001, t + i * 0.07); v2.gain.exponentialRampToValueAtTime(0.16, t + i * 0.07 + 0.01); v2.gain.exponentialRampToValueAtTime(0.001, t + i * 0.07 + 0.35); o2.start(t + i * 0.07); o2.stop(t + i * 0.07 + 0.4); }); o.disconnect(); }
+  else if (rodz === "wegiel") { o.type = "sawtooth"; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.25); v.gain.setValueAtTime(0.2, t); v.gain.exponentialRampToValueAtTime(0.001, t + 0.3); o.start(t); o.stop(t + 0.31); }
+  else if (rodz === "start") { o.type = "square"; o.frequency.value = 660; v.gain.setValueAtTime(0.08, t); v.gain.exponentialRampToValueAtTime(0.001, t + 0.15); o.start(t); o.stop(t + 0.16); }
+} catch {} }
+
+/* ================= rysowanie ================= */
+function tlo(t) {
+  if (ster === "ar" && !$("#wideo").hidden) { g.clearRect(0, 0, W, H); g.fillStyle = "rgba(10,20,40,.12)"; g.fillRect(0, 0, W, H); return; }
+  const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, "#0b1a3a"); s.addColorStop(0.7, "#24406e"); s.addColorStop(1, "#38598f"); g.fillStyle = s; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#fff"; for (let i = 0; i < 60; i++) { const x = (i * 97.3 % 1) * W, y = ((i * 57.1 % 1) * H + t * 0.02 * (1 + i % 3)) % H; g.globalAlpha = 0.3 + (i % 5) / 8; g.beginPath(); g.arc(x, y, 1 + i % 3, 0, 7); g.fill(); } g.globalAlpha = 1;
+  // zaśnieżone wzgórza i domki
+  g.fillStyle = "#e8f0fb"; g.beginPath(); g.moveTo(0, H); g.lineTo(0, H * 0.86); g.quadraticCurveTo(W * 0.25, H * 0.8, W * 0.5, H * 0.87); g.quadraticCurveTo(W * 0.78, H * 0.93, W, H * 0.84); g.lineTo(W, H); g.fill();
+}
+function rogi(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function paczka(p, x, y, s) {
+  g.save(); g.translate(x, y); g.rotate(p.kat || 0);
+  g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = s * 0.25; g.shadowOffsetY = s * 0.1;
+  if (p.typ === "wegiel") {
+    const t = g.createRadialGradient(-s * 0.2, -s * 0.25, s * 0.05, 0, 0, s * 0.6); t.addColorStop(0, "#5a5a5a"); t.addColorStop(1, "#111"); g.fillStyle = t;
+    g.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, r = s * (0.42 + ((i * 7) % 5) * 0.04); i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill();
+    g.shadowColor = "transparent"; g.fillStyle = "rgba(255,255,255,.25)"; g.beginPath(); g.arc(-s * 0.15, -s * 0.18, s * 0.07, 0, 7); g.fill(); g.restore(); return;
+  }
+  const kol = p.typ === "zloto" ? "#e2b13c" : p.kol, wst = p.typ === "zloto" ? "#fff6c8" : p.wst;
+  let w = s, h = s;
+  if (p.ksz === "wysokie") { w = s * 0.75; h = s * 1.25; } else if (p.ksz === "plaskie") { w = s * 1.3; h = s * 0.62; }
+  const gr = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); gr.addColorStop(0, shade(kol, 0.25)); gr.addColorStop(0.5, kol); gr.addColorStop(1, shade(kol, -0.3)); g.fillStyle = gr;
+  if (p.ksz === "walec") { g.beginPath(); g.ellipse(0, h * 0.35, w * 0.42, h * 0.14, 0, 0, Math.PI); g.lineTo(-w * 0.42, -h * 0.35); g.ellipse(0, -h * 0.35, w * 0.42, h * 0.14, 0, Math.PI, 0, true); g.closePath(); g.fill(); g.shadowColor = "transparent"; g.fillStyle = shade(kol, 0.35); g.beginPath(); g.ellipse(0, -h * 0.35, w * 0.42, h * 0.14, 0, 0, 7); g.fill(); g.fillStyle = wst; g.fillRect(-w * 0.42, -h * 0.05, w * 0.84, h * 0.12); }
+  else if (p.ksz === "kula") { g.beginPath(); g.arc(0, 0, w * 0.5, 0, 7); g.fill(); g.shadowColor = "transparent"; g.strokeStyle = wst; g.lineWidth = s * 0.1; g.beginPath(); g.moveTo(-w * 0.5, 0); g.lineTo(w * 0.5, 0); g.moveTo(0, -w * 0.5); g.lineTo(0, w * 0.5); g.stroke(); }
+  else { rogi(-w / 2, -h / 2, w, h, s * 0.08); g.fill(); g.shadowColor = "transparent"; g.fillStyle = shade(kol, 0.3); g.fillRect(-w / 2, -h / 2, w, h * 0.16);
+    g.fillStyle = wst; g.fillRect(-s * 0.07, -h / 2, s * 0.14, h); g.fillRect(-w / 2, -s * 0.07, w, s * 0.14); }
+  // kokarda
+  g.fillStyle = wst; const ky = p.ksz === "kula" ? -w * 0.5 : p.ksz === "walec" ? -h * 0.42 : -h / 2;
+  g.beginPath(); g.ellipse(-s * 0.15, ky - s * 0.07, s * 0.17, s * 0.1, -0.5, 0, 7); g.ellipse(s * 0.15, ky - s * 0.07, s * 0.17, s * 0.1, 0.5, 0, 7); g.fill(); g.beginPath(); g.arc(0, ky - s * 0.04, s * 0.06, 0, 7); g.fill();
+  if (p.typ === "zloto") { g.fillStyle = "#fff"; for (let i = 0; i < 4; i++) { const a = (performance.now() / 300 + i * 1.57), r = s * 0.75; g.globalAlpha = 0.7; g.beginPath(); g.arc(Math.cos(a) * r, Math.sin(a) * r, s * 0.05, 0, 7); g.fill(); } g.globalAlpha = 1; }
+  g.restore();
+}
+function shade(h, k) { const n = parseInt(h.slice(1), 16), r = n >> 16, gg = (n >> 8) & 255, b = n & 255, f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return `rgb(${f(r)},${f(gg)},${f(b)})`; }
+let workAnim = 0;
+function worek(x, y, s, t) {
+  const sk = 1 + workAnim * 0.12, bul = Math.min(1, (gra?.zlapane || 0) / 40) * 0.12;
+  g.save(); g.translate(x, y); g.scale(sk * (1 + bul), sk);
+  g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = s * 0.3; g.shadowOffsetY = s * 0.12;
+  // korpus worka: kolorowe pasy (patchwork)
+  const ksz = () => { g.beginPath(); g.moveTo(-s * 0.55, -s * 0.1); g.bezierCurveTo(-s * 0.95, s * 0.35, -s * 0.75, s * 0.95, 0, s * 0.98); g.bezierCurveTo(s * 0.75, s * 0.95, s * 0.95, s * 0.35, s * 0.55, -s * 0.1); g.closePath(); };
+  ksz(); g.fillStyle = "#c62828"; g.fill(); g.shadowColor = "transparent";
+  g.save(); ksz(); g.clip(); const pasy = ["#c62828", "#2e7d32", "#e2b13c", "#1e88e5", "#8e24aa", "#ef6c00"];
+  pasy.forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.moveTo(-s + i * s * 0.36, s); g.lineTo(-s + i * s * 0.36 + s * 0.36, s); g.lineTo(-s + i * s * 0.36 + s * 0.6, -s * 0.2); g.lineTo(-s + i * s * 0.36 + s * 0.24, -s * 0.2); g.fill(); });
+  g.fillStyle = "rgba(255,255,255,.9)"; for (let i = 0; i < 14; i++) { const a = i * 2.4, r = s * (0.2 + (i % 4) * 0.15); g.beginPath(); g.arc(Math.cos(a) * r * 0.8, s * 0.45 + Math.sin(a) * r * 0.5, s * 0.03, 0, 7); g.fill(); }
+  const cie = g.createLinearGradient(-s, 0, s, 0); cie.addColorStop(0, "rgba(0,0,0,.35)"); cie.addColorStop(0.4, "rgba(0,0,0,0)"); cie.addColorStop(0.7, "rgba(255,255,255,.12)"); cie.addColorStop(1, "rgba(0,0,0,.3)"); g.fillStyle = cie; g.fillRect(-s, -s, s * 2, s * 2);
+  g.restore();
+  // otwór worka + złoty sznurek
+  g.fillStyle = "#3a1a0a"; g.beginPath(); g.ellipse(0, -s * 0.1, s * 0.56, s * 0.17, 0, 0, 7); g.fill();
+  g.fillStyle = "#e9dcc4"; g.beginPath(); g.ellipse(0, -s * 0.1, s * 0.6, s * 0.19, 0, Math.PI, 0); g.ellipse(0, -s * 0.1, s * 0.56, s * 0.13, 0, 0, Math.PI, true); g.fill();
+  g.strokeStyle = "#e2b13c"; g.lineWidth = s * 0.05; g.beginPath(); g.ellipse(0, -s * 0.02, s * 0.6, s * 0.17, 0, 0.1, Math.PI - 0.1); g.stroke();
+  g.beginPath(); g.moveTo(s * 0.45, s * 0.08); g.quadraticCurveTo(s * 0.7, s * 0.35, s * 0.6, s * 0.5); g.stroke(); g.fillStyle = "#e2b13c"; g.beginPath(); g.arc(s * 0.6, s * 0.52, s * 0.06, 0, 7); g.fill();
+  g.restore();
+}
+let iskry = [];
+function napis(x, y, txt, kol) { iskry.push({ x, y, txt, kol, t: performance.now() }); for (let i = 0; i < 10; i++) iskry.push({ x, y, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 300, kol, t: performance.now(), iskra: true }); }
+
+/* ================= sterowanie ================= */
+let celX = 0.5, celY = 0.62;          // cel worka (ułamki ekranu)
+const RAM = { q1: -1.75, q2: -0.6 };   // kąty bezwzględne: ramię i przedramię
+const katR = d => Math.atan2(Math.sin(d), Math.cos(d));
+function geomRamienia() { const sx = W / 2, sy = H - Math.max(34, M * 0.13), L = 0.5 * Math.hypot(0.46 * W, H * 0.66) * 1.05; return { sx, sy, L1: L, L2: L * 0.94, b: Math.max(14, M * 0.035) }; }
+function fk() { const A = geomRamienia(), ex = A.sx + Math.cos(RAM.q1) * A.L1, ey = A.sy + Math.sin(RAM.q1) * A.L1; return { A, ex, ey, wx: ex + Math.cos(RAM.q2) * A.L2, wy: ey + Math.sin(RAM.q2) * A.L2 }; }
+function geomWorka() { const s = M * 0.2, f = fk(); return { s, x: f.wx, y: f.wy, f }; }
+function krokRamienia(dt) {
+  const A = geomRamienia(), s = M * 0.2;
+  const tx = Math.max(0.05, Math.min(0.95, celX)) * W, ty = Math.max(H * 0.16, Math.min(H - s * 0.9 - 10, celY * H));
+  let dx = tx - A.sx, dy = ty - A.sy, d = Math.hypot(dx, dy); const dmax = A.L1 + A.L2 - 2, dmin = Math.abs(A.L1 - A.L2) + A.L1 * 0.25;
+  if (d > dmax) { dx *= dmax / d; dy *= dmax / d; d = dmax; } if (d < dmin) { dx *= dmin / d; dy *= dmin / d; d = dmin; }
+  const a = Math.atan2(dy, dx), b = Math.acos(Math.max(-1, Math.min(1, (A.L1 * A.L1 + d * d - A.L2 * A.L2) / (2 * A.L1 * d))));
+  const roz = [a - b, a + b].map(q1 => { const ex = A.sx + Math.cos(q1) * A.L1, ey = A.sy + Math.sin(q1) * A.L1; return { q1, q2: Math.atan2(A.sy + dy - ey, A.sx + dx - ex), ey }; }).filter(r => r.ey < A.sy + 5);
+  if (!roz.length) return;
+  const koszt = r => Math.abs(katR(r.q1 - RAM.q1)) + Math.abs(katR(r.q2 - RAM.q2)) + (r.ey > A.sy - A.L1 * 0.15 ? 2.5 : 0);
+  roz.sort((p, q) => koszt(p) - koszt(q)); const r = roz[0], wmax = 5.2;   // rad/s – silniki przegubów
+  for (const k of ["q1", "q2"]) { const dd = katR(r[k] - RAM[k]); RAM[k] += Math.max(-wmax * dt, Math.min(wmax * dt, dd * Math.min(1, 12 * dt))); }
+}
+function ogniwo(x1, y1, x2, y2, s1, s2) {
+  const a = Math.atan2(y2 - y1, x2 - x1), d = Math.hypot(x2 - x1, y2 - y1); g.save(); g.translate(x1, y1); g.rotate(a);
+  const gr = g.createLinearGradient(0, -s1, 0, s1); gr.addColorStop(0, "#fcd34d"); gr.addColorStop(0.45, "#f59e0b"); gr.addColorStop(1, "#92400e"); g.fillStyle = gr;
+  g.beginPath(); g.moveTo(0, -s1); g.lineTo(d, -s2); g.arc(d, 0, s2, -Math.PI / 2, Math.PI / 2); g.lineTo(0, s1); g.arc(0, 0, s1, Math.PI / 2, -Math.PI / 2); g.fill();
+  g.strokeStyle = "#111827"; g.lineWidth = Math.max(2, s1 * 0.1); g.beginPath(); g.moveTo(s1 * 0.6, -s1 * 0.55); g.bezierCurveTo(d * 0.4, -s1 * 1.1, d * 0.6, -s2 * 1.2, d - s2 * 0.6, -s2 * 0.6); g.stroke(); g.restore();
+}
+function przegub(x, y, r) { const gr = g.createRadialGradient(x - r * 0.3, y - r * 0.3, 1, x, y, r); gr.addColorStop(0, "#9ca3af"); gr.addColorStop(1, "#374151"); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = "#facc15"; g.beginPath(); g.arc(x, y, r * 0.45, 0, 7); g.fill(); g.fillStyle = "#111827"; g.beginPath(); g.arc(x, y, r * 0.18, 0, 7); g.fill(); }
+function rysujRamie(f, t) {
+  const { A, ex, ey, wx, wy } = f, b = A.b;
+  // cokół z pasami ostrzegawczymi
+  g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(A.sx, H - 6, b * 5, b * 0.8, 0, 0, 7); g.fill();
+  g.fillStyle = "#1f2937"; g.beginPath(); g.roundRect(A.sx - b * 4.2, H - b * 2, b * 8.4, b * 2.4, b * 0.4); g.fill();
+  g.save(); g.beginPath(); g.rect(A.sx - b * 4.2, H - b * 1.3, b * 8.4, b * 0.6); g.clip(); g.fillStyle = "#facc15"; for (let x = A.sx - b * 5; x < A.sx + b * 5; x += b * 1.2) { g.beginPath(); g.moveTo(x, H - b * 0.7); g.lineTo(x + b * 0.6, H - b * 0.7); g.lineTo(x + b * 1.2, H - b * 1.3); g.lineTo(x + b * 0.6, H - b * 1.3); g.fill(); } g.restore();
+  const kg = g.createLinearGradient(A.sx - b * 3, 0, A.sx + b * 3, 0); kg.addColorStop(0, "#b45309"); kg.addColorStop(0.4, "#f59e0b"); kg.addColorStop(1, "#92400e"); g.fillStyle = kg;
+  g.beginPath(); g.moveTo(A.sx - b * 3.2, H - b * 2); g.lineTo(A.sx - b * 2.2, A.sy); g.lineTo(A.sx + b * 2.2, A.sy); g.lineTo(A.sx + b * 3.2, H - b * 2); g.fill();
+  ogniwo(A.sx, A.sy, ex, ey, b * 1.6, b * 1.15); ogniwo(ex, ey, wx, wy, b * 1.1, b * 0.8);
+  przegub(A.sx, A.sy, b * 1.7); przegub(ex, ey, b * 1.25); przegub(wx, wy, b * 0.9);
+  // czapka Mikołaja na barku
+  g.save(); g.translate(A.sx, A.sy - b * 1.5); g.rotate(Math.sin(t / 500) * 0.08); const c = b / 30;
+  g.fillStyle = "#d32f2f"; g.beginPath(); g.moveTo(-34 * c, 0); g.quadraticCurveTo(-8 * c, -70 * c, 44 * c, -46 * c); g.quadraticCurveTo(18 * c, -30 * c, 30 * c, 0); g.fill();
+  g.fillStyle = "#fff"; g.beginPath(); g.roundRect(-40 * c, -8 * c, 76 * c, 18 * c, 9 * c); g.fill(); g.beginPath(); g.arc(46 * c, -46 * c, 11 * c, 0, 7); g.fill(); g.restore();
+}
+let STOPNIE = 60;              // tryb AR: prezenty spadają w łuku wokół gracza (±60°, w pionie telefonu ±45°)
+const pxNaStopien = () => W / 52;   // ok. 52° widać na ekranie (pole widzenia kamery)
+function xPrezentu(p) { if (ster === "ar") { let d = p.u * STOPNIE - yaw; return W / 2 + d * pxNaStopien(); } return W / 2 + p.u * W * 0.42; }
+const naWskaznik = e => { if (ster !== "mysz" || !gra || gra.koniec) return; celX = e.clientX / W; celY = (e.clientY - (e.pointerType === "touch" ? Math.min(70, M * 0.1) : 0)) / H; };
+addEventListener("pointermove", naWskaznik);
+addEventListener("pointerdown", e => { if (e.target === cv) naWskaznik(e); });
+addEventListener("keydown", e => { if (!gra || gra.koniec) return; const k = { ArrowLeft: [-0.04, 0], ArrowRight: [0.04, 0], ArrowUp: [0, -0.05], ArrowDown: [0, 0.05] }[e.key]; if (k) { e.preventDefault(); celX = Math.max(0, Math.min(1, celX + k[0])); celY = Math.max(0, Math.min(1, celY + k[1])); } });
+function naOrientacje(e) {
+  if (e.alpha == null) return; maOrientacje = true;
+  // yaw: obrót telefonu wokół osi pionowej (kompas); gamma: przechylenie na boki – oba przesuwają widok
+  if (yaw0 == null) yaw0 = e.alpha;
+  let d = yaw0 - e.alpha; while (d > 180) d -= 360; while (d < -180) d += 360;
+  const kat = (screen.orientation?.angle ?? window.orientation ?? 0);
+  gamma = kat === 90 ? -(e.beta || 0) : kat === -90 || kat === 270 ? (e.beta || 0) : (e.gamma || 0);
+  const cel = Math.max(-STOPNIE - 10, Math.min(STOPNIE + 10, d + gamma * 0.6));
+  yaw = yaw * 0.7 + cel * 0.3;
+}
+async function wlaczAR() {
+  if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") { try { const p = await DeviceOrientationEvent.requestPermission(); if (p !== "granted") throw 0; } catch { toastW("Zezwól na czujnik ruchu, aby sterować telefonem"); } }
+  addEventListener("deviceorientation", naOrientacje);
+  if (!window.__symulacjaAR) try { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }); const v = $("#wideo"); v.srcObject = s; await v.play().catch(() => {}); v.hidden = false; strumienie.push(s); } catch { toastW("Bez kamery – prezenty spadają na zimowym tle"); }
+  yaw0 = null; yaw = 0;
+}
+let strumienie = [], dlonieStop = null;
+async function wlaczDlonie() {
+  const Dl = await import("../dlonie.js?v=28"), nak = $("#dlonieWarstwa"), gn = nak.getContext("2d");
+  if (!window.__symulacjaDloni) { const s = await Dl.kamera($("#podglad")); strumienie.push(s); $("#podglad").hidden = false; }
+  const roz = () => { const d = devicePixelRatio || 1; nak.width = innerWidth * d; nak.height = innerHeight * d; gn.setTransform(d, 0, 0, d, 0, 0); }; roz(); addEventListener("resize", roz); nak.hidden = false;
+  const t = await Dl.uruchomDlonie({ video: $("#podglad"), symulacja: window.__symulacjaDloni || null, onRamka: dl => {
+    gn.clearRect(0, 0, innerWidth, innerHeight); const d = dl[0]; if (!d) return;
+    const cx = (d.punkty[0].x + d.punkty[9].x) / 2, cy = (d.punkty[0].y + d.punkty[9].y) / 2;   // środek dłoni → cel worka (środek kadru obejmuje cały ekran)
+    celX = celX * 0.35 + Math.max(0, Math.min(1, (cx - 0.12) / 0.76)) * 0.65; celY = celY * 0.35 + (0.16 + Math.max(0, Math.min(1, (cy - 0.12) / 0.66)) * 0.74) * 0.65;
+    Dl.rysujDlon(gn, d.punkty.map(p => ({ x: p.x * innerWidth, y: p.y * innerHeight })), [255, 214, 79], { szczypie: false });
+  } });
+  dlonieStop = () => { t.stop(); nak.hidden = true; };
+}
+function wylaczUrzadzenia() { strumienie.forEach(s => s.getTracks().forEach(t => t.stop())); strumienie = []; $("#wideo").hidden = true; $("#podglad").hidden = true; dlonieStop?.(); dlonieStop = null; removeEventListener("deviceorientation", naOrientacje); }
+let przygotowane = null;
+async function przygotujSterowanie() { if (przygotowane === ster) return; wylaczUrzadzenia(); przygotowane = ster; try { if (ster === "ar") await wlaczAR(); else if (ster === "dlonie") await wlaczDlonie(); } catch (e) { console.warn(e); toastW(ster === "dlonie" ? "Nie udało się włączyć kamery – steruj myszą lub dotykiem" : "Problem z czujnikami"); ster = "mysz"; przygotowane = "mysz"; opisSter(); } }
+
+/* ================= muzyka: „Przybieżeli do Betlejem” skocznie (kolęda – domena publiczna) ================= */
+let muz = null, muzWl = (() => { try { return localStorage.getItem("roboworek-muzyka") !== "0"; } catch { return true; } })();
+function muzykaGraj(wl) { if (wl && muzWl) { muz ||= muzyka("jingle"); muz.start(); } else muz?.stop(); $("#bMuz").textContent = muzWl ? "🎵" : "🔇"; }
+$("#bMuz").onclick = () => { muzWl = !muzWl; try { localStorage.setItem("roboworek-muzyka", muzWl ? "1" : "0"); } catch {} muzykaGraj(!!gra && !gra.koniec); };
+
+/* ================= pętla gry ================= */
+function nowaGra(poz, seed, przesun = 0) {
+  dzwiek("start"); muzykaGraj(true);
+  gra = { poz, P: POZIOMY[poz], plan: planZrzutu(poz, seed), i: 0, aktywne: [], pkt: 0, zlapane: 0, wegiel: 0, combo: 0, najCombo: 0, t0: performance.now() - przesun * 1000, koniec: false, seed };
+  if (ster === "ar") { yaw0 = null; yaw = 0; STOPNIE = H > W ? 45 : 60; }
+  $("#hud").hidden = false; $("#hudPoz").textContent = poz + 1; ["eStart", "eLobby", "eKoniec"].forEach(id => $("#" + id).hidden = true);
+  wskazowka(ster === "ar" ? (maOrientacje || window.__symulacjaAR ? "📱 Obracaj się z telefonem i celuj workiem w spadające prezenty" : "📱 Przechylaj / obracaj telefon – worek łapie prezenty na środku ekranu") : ster === "dlonie" ? "✋ Ruszaj dłonią przed kamerą – ramię sięga workiem w górę, w dół i na boki" : "🖱️ Prowadź worek myszą albo palcem – łap prezenty otworem od góry");
+  zglos("roboworek", "start", { gracz: ja.nick || "gracz", grupa: pokoj ? pokoj.kod : null, pozycja: POZIOMY[poz].nazwa, tryb: ster });
+}
+let tWsk = 0; function wskazowka(t) { const w = $("#wskazowka"); w.textContent = t; w.hidden = false; clearTimeout(tWsk); tWsk = setTimeout(() => w.hidden = true, 4500); }
+function toastW(t) { wskazowka(t); }
+let ost = performance.now();
+function petla(now) {
+  requestAnimationFrame(petla);
+  const dt = Math.min(0.05, (now - ost) / 1000); ost = now;
+  tlo(now);
+  krokRamienia(dt); let wk = geomWorka();
+  rysujRamie(wk.f, now);
+  if (gra && !gra.koniec) {
+    const t = (now - gra.t0) / 1000, P = gra.P;
+    while (gra.i < gra.plan.length && gra.plan[gra.i].t <= t) { const p = { ...gra.plan[gra.i] }; p.y = -M * 0.1 - (t - p.t) * p.v * H; p.kat = 0; gra.aktywne.push(p); gra.i++; }
+    for (const p of gra.aktywne) {
+      p.y += p.v * H * dt; p.kat += p.obr * dt; if (P.wiatr) p.u += Math.sin(now / 900 + p.faza) * P.wiatr * dt * 0.6;
+      const s = M * ROZM[p.roz].s * (p.typ === "zloto" ? 1.05 : 1), x = xPrezentu(p);
+      // łapanie: prezent wchodzi w otwór worka
+      const rel = p.y - (wk.y - wk.s * 0.12);   // wysokość względem otworu worka
+      if (!p.zlapany && p.rel != null && p.rel <= 0 && rel > -wk.s * 0.05 && rel < wk.s * 0.35 && Math.abs(x - wk.x) < wk.s * 0.6) { p.zlapany = true; lap(p, x); }
+      p.rel = rel;
+      if (!p.zlapany) paczka(p, x, p.y, s);
+    }
+    gra.aktywne = gra.aktywne.filter(p => !p.zlapany && p.y < H + M * 0.2);
+    const zost = Math.max(0, P.czas - t); $("#hudCzas").textContent = Math.ceil(zost);
+    if (zost <= 0) koniecPoziomu();
+    // podpowiedź kierunku w AR: strzałki do prezentów poza ekranem
+    if (ster === "ar") for (const p of gra.aktywne) { const x = xPrezentu(p); if ((x < -20 || x > W + 20) && p.y > 0) { const l = x < 0; g.fillStyle = p.typ === "zloto" ? "#ffd54f" : p.typ === "wegiel" ? "#555" : "#fff"; g.globalAlpha = 0.85; g.beginPath(); const yy = Math.min(H - 40, p.y), xx = l ? 16 : W - 16; g.moveTo(xx, yy); g.lineTo(xx + (l ? 18 : -18), yy - 12); g.lineTo(xx + (l ? 18 : -18), yy + 12); g.fill(); g.globalAlpha = 1; } }
+    if (pokoj && now - (pokoj.ostPost || 0) > 1500) { pokoj.ostPost = now; pokoj.ch.send("postep", { runda: pokoj.runda, uid: ja.uid, nick: ja.nick, druzyna: ja.druzyna, pkt: gra.pkt }); pokoj.postep[ja.uid] = { uid: ja.uid, nick: ja.nick, druzyna: ja.druzyna, pkt: gra.pkt }; rysujHudRank(); }
+  }
+  workAnim = Math.max(0, workAnim - dt * 4);
+  worek(wk.x, wk.y, wk.s, now);
+  // napisy punktów i iskry
+  iskry = iskry.filter(k => now - k.t < 900);
+  for (const k of iskry) { const a = (now - k.t) / 900; g.globalAlpha = 1 - a;
+    if (k.iskra) { g.fillStyle = k.kol; g.beginPath(); g.arc(k.x + k.vx * a, k.y + k.vy * a + 300 * a * a, 3.5, 0, 7); g.fill(); }
+    else { g.fillStyle = k.kol; g.font = `900 ${Math.round(M * 0.07)}px system-ui`; g.textAlign = "center"; g.strokeStyle = "rgba(0,0,0,.5)"; g.lineWidth = 4; g.strokeText(k.txt, k.x, k.y - a * 80); g.fillText(k.txt, k.x, k.y - a * 80); } }
+  g.globalAlpha = 1;
+}
+function lap(p, x) {
+  const wk = geomWorka();
+  if (p.typ === "wegiel") { gra.pkt = Math.max(0, gra.pkt - 3); gra.combo = 0; gra.wegiel++; napis(x, wk.y - wk.s * 0.3, "−3 🪨", "#bbbbbb"); dzwiek("wegiel"); navigator.vibrate?.(120); }
+  else {
+    gra.combo++; gra.najCombo = Math.max(gra.najCombo, gra.combo); const mn = gra.combo >= 10 ? 3 : gra.combo >= 5 ? 2 : 1;
+    const baz = p.typ === "zloto" ? 5 : ROZM[p.roz].pkt, zys = baz * mn; gra.pkt += zys; gra.zlapane++;
+    napis(x, wk.y - wk.s * 0.3, `+${zys}${mn > 1 ? " 🔥" : ""}`, p.typ === "zloto" ? "#ffd54f" : "#ffffff"); dzwiek(p.typ === "zloto" ? "zloto" : "zlap"); workAnim = 1; navigator.vibrate?.(20);
+  }
+  $("#hudPkt b").textContent = gra.pkt; const c = $("#hudCombo"); c.hidden = gra.combo < 5; c.querySelector("b").textContent = gra.combo >= 10 ? 3 : 2;
+}
+requestAnimationFrame(petla);
+
+/* ================= koniec poziomu ================= */
+function koniecPoziomu() {
+  gra.koniec = true; $("#hudCombo").hidden = true; muzykaGraj(false);
+  const P = gra.P, zal = gra.pkt >= P.cel;
+  zglos("roboworek", "wynik", { gracz: ja.nick || "gracz", grupa: pokoj ? pokoj.kod : null, pozycja: P.nazwa, tryb: ster, pkt: gra.pkt, zlapane: gra.zlapane });
+  if (!pokoj) { try { const k = "roboworek-rekord-" + gra.poz, r = +localStorage.getItem(k) || 0; if (gra.pkt > r) localStorage.setItem(k, gra.pkt); if (zal) localStorage.setItem("roboworek-odblok", Math.max(+localStorage.getItem("roboworek-odblok") || 0, gra.poz + 1)); } catch {} }
+  $("#kTytul").textContent = pokoj ? `Poziom ${gra.poz + 1} – koniec!` : zal ? `🎉 Poziom ${gra.poz + 1} zaliczony!` : `Poziom ${gra.poz + 1} – spróbuj jeszcze raz`;
+  $("#kPkt").textContent = gra.pkt + " pkt";
+  $("#kOpis").innerHTML = `Złapane prezenty: <b>${gra.zlapane}</b> · najdłuższa seria: <b>${gra.najCombo}</b> · węgiel: <b>${gra.wegiel}</b>${pokoj ? "" : `<br>Cel poziomu: ${P.cel} pkt`}`;
+  const ak = $("#kAkcje"); ak.innerHTML = "";
+  const btn = (t, kl, f) => { const b = document.createElement("button"); b.className = "btn " + kl; b.textContent = t; b.onclick = f; ak.appendChild(b); return b; };
+  if (pokoj) {
+    const w = { runda: pokoj.runda, uid: ja.uid, nick: ja.nick, druzyna: ja.druzyna, pkt: gra.pkt, zlapane: gra.zlapane, poz: gra.poz }; zapiszWynik(w); pokoj.ch.send("wynik", w);
+    if (ja.host) { btn("▶ Następny poziom dla wszystkich", "g", () => startDlaWszystkich(Math.min(POZIOMY.length - 1, gra.poz + 1))); btn("↻ Powtórz poziom", "", () => startDlaWszystkich(gra.poz)); }
+    btn("👥 Poczekalnia", "", pokazLobby);
+  } else {
+    if (zal && gra.poz < POZIOMY.length - 1) btn("▶ Następny poziom", "g", () => odliczIStart(gra.poz + 1, Date.now() & 0xffffff));
+    btn("↻ Jeszcze raz", zal ? "" : "g", () => odliczIStart(gra.poz, Date.now() & 0xffffff)); btn("🏠 Menu", "", () => { gra = null; $("#hud").hidden = true; $("#eKoniec").hidden = true; pokazStart(); });
+    $("#kRank").innerHTML = "";
+  }
+  $("#eKoniec").hidden = false; rysujRankingKoniec();
+}
+function odliczIStart(poz, seed, za = 3000, przesun = 0) {
+  przygotujSterowanie(); gra = null; ["eStart", "eLobby", "eKoniec"].forEach(id => $("#" + id).hidden = true); $("#hud").hidden = false; $("#hudPkt b").textContent = 0; $("#hudPoz").textContent = poz + 1; $("#hudCzas").textContent = POZIOMY[poz].czas;
+  const o = $("#odliczanie"); o.hidden = false; const kon = performance.now() + za;
+  const tik = () => { const s = Math.ceil((kon - performance.now()) / 1000); if (s > 0) { o.textContent = s; requestAnimationFrame(tik); } else { o.textContent = "START!"; setTimeout(() => o.hidden = true, 450); nowaGra(poz, seed, przesun); } };
+  tik();
+}
+
+/* ================= gra zespołowa (pokój z kodem QR) ================= */
+function nowyKod() { const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s = ""; for (let i = 0; i < 5; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+function linkPokoju(kod) { const u = new URL(location.href); u.search = "?pokoj=" + kod; u.hash = ""; return u.href; }
+function wejdzDoPokoju(kod, host) {
+  ja.host = host; ja.nick = ($("#nick").value.trim() || ja.nick || "Gracz").slice(0, 20); ja.druzyna = ja.druzyna || DRUZYNY[Math.floor(Math.random() * DRUZYNY.length)].id;
+  try { localStorage.setItem("roboworek-nick", ja.nick); } catch {}
+  pokoj = { kod, gracze: [ja], wyniki: {}, postep: {}, runda: null, start: null, startT: 0, zagrane: new Set(), poz: 0, polaczony: false };
+  pokoj.ch = kanal("roboworek-" + kod, {
+    zdarzenia: ["start", "wynik", "postep", "hej", "stan"],
+    onPresence: l => { pokoj.gracze = l.filter((x, i, a) => a.findIndex(y => y.uid === x.uid) === i); rysujLobby(); },
+    onMessage: (ev, p) => {
+      if (ev === "start") startRundy(p);
+      else if (ev === "wynik") { zapiszWynik(p); rysujRankingKoniec(); rysujLobby(); }
+      else if (ev === "postep" && p.runda === pokoj.runda) { pokoj.postep[p.uid] = p; rysujHudRank(); }
+      else if (ev === "hej" && ja.host) wyslijStan();
+      else if (ev === "stan") { Object.values(p.wyniki || {}).flat().forEach(zapiszWynik); pokoj.poz = p.poz ?? pokoj.poz;
+        if (p.start && !pokoj.zagrane.has(p.start.runda) && !(gra && !gra.koniec)) { const P = POZIOMY[p.start.poz], minelo = (p.start.wiek - p.start.za) / 1000; if (minelo < P.czas - 5) startRundy({ ...p.start }, Math.max(0, minelo)); }
+        rysujLobby(); }
+    },
+    onReady: () => { pokoj.polaczony = true; pokoj.ch.send("hej", {}); rysujLobby(); },
+    onError: () => { $("#stanPol").textContent = "🔴 Brak połączenia z innymi graczami – sprawdź internet."; },
+  }, ja);
+  obecnosc("roboworek", { gracz: ja.nick, grupa: kod });
+  zglos("roboworek", "dolaczenie", { gracz: ja.nick, grupa: kod });
+  pokazLobby();
+}
+function wyslijStan() { if (!pokoj) return; pokoj.ch.send("stan", { poz: pokoj.poz, wyniki: pokoj.wyniki, start: pokoj.start ? { ...pokoj.start, wiek: Date.now() - pokoj.startT } : null }); }
+function startDlaWszystkich(poz) {
+  const p = { runda: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), poz, seed: Math.floor(Math.random() * 1e9), za: 3500 };
+  pokoj.ch.send("start", p); startRundy(p); setTimeout(wyslijStan, 1200); setTimeout(wyslijStan, 4000);
+}
+function startRundy(p, minelo = 0) {
+  if (pokoj.zagrane.has(p.runda)) return; pokoj.zagrane.add(p.runda);
+  pokoj.runda = p.runda; pokoj.poz = p.poz; pokoj.postep = {}; pokoj.start = { runda: p.runda, poz: p.poz, seed: p.seed, za: p.za }; pokoj.startT = Date.now() - (p.wiek || 0);
+  if (minelo > 0) { wskazowka("⏱ Runda już trwa – dołączasz w trakcie!"); odliczIStart(p.poz, p.seed, 1500, minelo + 1.5); }
+  else odliczIStart(p.poz, p.seed, p.za || 3000);
+}
+function zapiszWynik(w) { if (!pokoj || !w?.runda) return; const l = pokoj.wyniki[w.runda] || (pokoj.wyniki[w.runda] = []); const i = l.findIndex(x => x.uid === w.uid); if (i >= 0) l[i] = w; else l.push(w); }
+const druz = id => DRUZYNY.find(d => d.id === id);
+function tabelaGraczy(l, kol = "pkt") { return `<table class="rank"><tr><th>Gracz</th><th>Drużyna</th><th class="n">Punkty</th></tr>${l.map((w, i) => `<tr class="m${i + 1} ${w.uid === ja.uid ? "ja" : ""}"><td>${esc(w.nick)}</td><td>${druz(w.druzyna)?.ik || ""} ${esc(druz(w.druzyna)?.nazwa || "–")}</td><td class="n"><b>${w[kol]}</b></td></tr>`).join("")}</table>`; }
+function tabelaDruzyn(l) {
+  const m = {}; for (const w of l) { if (!w.druzyna) continue; (m[w.druzyna] ||= { suma: 0, n: 0 }); m[w.druzyna].suma += w.pkt; m[w.druzyna].n++; }
+  const d = Object.entries(m).map(([id, v]) => ({ id, sr: v.suma / v.n, ...v })).sort((a, b) => b.sr - a.sr); if (d.length < 2) return "";
+  return `<h2>🏆 Drużyny (średnia na gracza)</h2><table class="rank">${d.map((x, i) => `<tr class="m${i + 1} ${x.id === ja.druzyna ? "ja" : ""}"><td>${druz(x.id).ik} ${esc(druz(x.id).nazwa)}</td><td class="n">${x.n} os.</td><td class="n"><b>${x.sr.toFixed(1)}</b></td></tr>`).join("")}</table>`;
+}
+function laczne() { const s = {}; for (const l of Object.values(pokoj.wyniki)) for (const w of l) { (s[w.uid] ||= { uid: w.uid, nick: w.nick, druzyna: w.druzyna, pkt: 0, rundy: 0 }); s[w.uid].pkt += w.pkt; s[w.uid].rundy++; s[w.uid].nick = w.nick; s[w.uid].druzyna = w.druzyna; } return Object.values(s).sort((a, b) => b.pkt - a.pkt); }
+function rysujRankingKoniec() {
+  if (!pokoj || $("#eKoniec").hidden) return;
+  const l = (pokoj.wyniki[pokoj.runda] || []).slice().sort((a, b) => b.pkt - a.pkt), lc = laczne(), czeka = pokoj.gracze.length - l.length;
+  $("#kRank").innerHTML = `<h2>Ranking poziomu</h2>${tabelaGraczy(l)}${czeka > 0 ? `<p class="m">⏳ Czekamy na wyniki: ${czeka}</p>` : ""}${tabelaDruzyn(l)}${Object.keys(pokoj.wyniki).length > 1 ? `<h2>Suma wszystkich poziomów</h2>${tabelaGraczy(lc)}${tabelaDruzyn(lc.map(x => ({ ...x })))}` : ""}`;
+}
+function rysujHudRank() {
+  if (!pokoj || !gra) return; const l = Object.values(pokoj.postep).sort((a, b) => b.pkt - a.pkt).slice(0, 5), h = $("#hudRank");
+  h.hidden = l.length < 2; h.innerHTML = l.map((x, i) => `<div style="${x.uid === ja.uid ? "color:#ffd54f" : ""}"><span>${i + 1}. ${druz(x.druzyna)?.ik || ""} ${esc(x.nick)}</span><b style="font-size:13px">${x.pkt}</b></div>`).join("");
+}
+function pokazLobby() {
+  gra = null; $("#hud").hidden = true; $("#eKoniec").hidden = true; $("#eStart").hidden = true; $("#eLobby").hidden = false; rysujLobby();
+}
+function rysujLobby() {
+  if (!pokoj) return;
+  $("#lobbyHost").hidden = !ja.host; $("#lobbyGosc").hidden = ja.host; $("#lobbyStart").hidden = !ja.host; $("#lobbyCzekaj").hidden = ja.host;
+  $("#kodPokoju").textContent = pokoj.kod; $("#kodPokoju2").textContent = pokoj.kod;
+  if (ja.host && !$("#qr").src) { try { const q = qrcode(0, "M"); q.addData(linkPokoju(pokoj.kod)); q.make(); $("#qr").src = q.createDataURL(6, 2); } catch {} }
+  $("#druzyny").innerHTML = DRUZYNY.map(d => `<button class="btn ${ja.druzyna === d.id ? "wyb" : ""}" data-d="${d.id}" style="border-left:8px solid ${d.kol}">${d.ik} ${esc(d.nazwa)} <small>(${pokoj.gracze.filter(x => x.druzyna === d.id).length})</small></button>`).join("");
+  $$("#druzyny .btn").forEach(b => b.onclick = () => { ja.druzyna = b.dataset.d; pokoj.ch.send("__jestem", ja); rysujLobby(); });
+  $("#ileGraczy").textContent = pokoj.gracze.length;
+  $("#gracze").innerHTML = pokoj.gracze.map(x => `<span class="${x.uid === ja.uid ? "ja" : ""}">${druz(x.druzyna)?.ik || "👤"} ${esc(x.nick)}${x.host ? " 👑" : ""}</span>`).join("");
+  $("#wyborPoz").innerHTML = POZIOMY.map((P, i) => `<button class="btn ${pokoj.poz === i ? "wyb" : ""}" data-p="${i}" style="flex:1 1 30%;font-size:12.5px">${i + 1}. ${esc(P.nazwa)}</button>`).join("");
+  $$("#wyborPoz .btn").forEach(b => b.onclick = () => { pokoj.poz = +b.dataset.p; rysujLobby(); });
+  $("#stanPol").textContent = pokoj.polaczony ? "🟢 Połączono – wszyscy w pokoju dostają te same prezenty i wspólny ranking." : "🟡 Łączenie z innymi graczami…";
+  const lc = laczne(); $("#rankLaczny").innerHTML = lc.length ? `<h2>Ranking łączny</h2>${tabelaGraczy(lc)}${tabelaDruzyn(lc)}` : "";
+}
+
+/* kod QR: szybkie otwarcie gry na telefonie (pokazywany na komputerze) */
+function kodTelefonu() {
+  const el = $("#qrTel"); if (matchMedia("(pointer: coarse)").matches || POKOJ) { el.hidden = true; return; }
+  const u = new URL(location.href); u.search = "?ster=mysz"; u.hash = "";
+  if (!$("#qrTelImg").src) { try { const q = qrcode(0, "M"); q.addData(u.href); q.make(); $("#qrTelImg").src = q.createDataURL(4, 2); } catch { el.hidden = true; return; } }
+  el.hidden = false; $("#qrTelOpis").textContent = "Zeskanuj kod aparatem telefonu – gra otworzy się od razu, ramieniem sterujesz palcem.";
+}
+/* ================= ekran startowy ================= */
+function opisSter() {
+  $$("#sterowanie .btn").forEach(b => b.classList.toggle("wyb", b.dataset.s === ster));
+  $("#opisSter").textContent = { ar: "Telefon lub tablet w dłoniach, kamera pokazuje Twoje otoczenie. Obracaj się i przechylaj urządzenie – worek na środku ekranu łapie prezenty spadające wokół Ciebie.", dlonie: "Kamera laptopa widzi Twoją dłoń – ruch dłoni w górę, w dół i na boki prowadzi worek na ramieniu robota.", mysz: "Worek na ramieniu robota podąża za myszą albo palcem – możesz sięgać wysoko i nisko, robot sam ustawia przeguby." }[ster];
+  try { localStorage.setItem("roboworek-ster", ster); } catch {}
+  kodTelefonu(); 
+}
+function pokazStart() {
+  $("#eStart").hidden = false; opisSter();
+  const r = POZIOMY.map((P, i) => +localStorage.getItem("roboworek-rekord-" + i) || 0); const best = Math.max(...r);
+  $("#rekord").textContent = best ? `🏅 Twoje rekordy: ${r.map((x, i) => `P${i + 1}: ${x}`).join(" · ")}` : "";
+}
+$$("#sterowanie .btn").forEach(b => b.onclick = () => { ster = b.dataset.s; opisSter(); });
+$("#nick").value = (() => { try { return localStorage.getItem("roboworek-nick") || ""; } catch { return ""; } })();
+$("#bSolo").onclick = () => { ja.nick = $("#nick").value.trim() || "Gracz"; try { localStorage.setItem("roboworek-nick", ja.nick); } catch {} audio(); const odb = Math.min(POZIOMY.length - 1, +localStorage.getItem("roboworek-odblok") || 0); odliczIStart(odb, Date.now() & 0xffffff); };
+$("#bPokoj").onclick = () => { audio(); const kod = nowyKod(); history.replaceState(null, "", "?pokoj=" + kod); wejdzDoPokoju(kod, true); przygotujSterowanie(); };
+$("#bStartWsz").onclick = () => { audio(); startDlaWszystkich(pokoj.poz); };
+$("#bLobbyWyjdz").onclick = () => { pokoj?.ch.close(); obecnosc("roboworek", null); pokoj = null; history.replaceState(null, "", location.pathname); $("#eLobby").hidden = true; pokazStart(); };
+$("#bWyjdz").onclick = () => { muzykaGraj(false); if (gra) gra.koniec = true; gra = null; $("#hud").hidden = true; if (pokoj) pokazLobby(); else pokazStart(); };
+zglos("roboworek", "otwarcie", {});
+if (POKOJ) {   // wejście z kodu QR pokoju
+  $("#bSolo").hidden = true; $("#bPokoj").textContent = `👥 Dołącz do pokoju ${POKOJ}`; $("#bPokoj").onclick = () => { audio(); wejdzDoPokoju(POKOJ, false); przygotujSterowanie(); };
+}
+pokazStart();
+window.__roboworek = { get gra() { return gra; }, get pokoj() { return pokoj; }, ja, set yaw(v) { yaw = v; }, get yaw() { return yaw; }, setCel: (x, y) => { celX = x; celY = y; }, RAM, geomWorka, POZIOMY, planZrzutu };
+</script>
+</body>
+</html>

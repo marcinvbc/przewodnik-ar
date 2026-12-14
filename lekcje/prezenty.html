@@ -38,6 +38,8 @@
   #odliczanie { position: fixed; inset: 0; z-index: 12; display: grid; place-items: center; font: 900 120px system-ui; color: #fff; text-shadow: 0 6px 30px #000a; pointer-events: none; }
   #wskazowka { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5; background: #0e1a12cc; color: #fff; padding: 8px 14px; border-radius: 14px; font-weight: 600; font-size: 13.5px; text-align: center; max-width: 92vw; pointer-events: none; }
   .duza { font-size: 54px; font-weight: 900; text-align: center; margin: 6px 0; color: var(--akc); }
+  .qrtel { display: flex; gap: 12px; align-items: center; margin-top: 12px; padding: 10px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 2px var(--linia) inset; }
+  .qrtel img { width: 112px; height: 112px; image-rendering: pixelated; flex: none; } .qrtel b { font-size: 16px; } .qrtel.mocno { box-shadow: 0 0 0 3px var(--akc) inset; }
 </style>
 </head>
 <body>
@@ -73,6 +75,7 @@
   <input class="nick" id="nick" maxlength="20" placeholder="np. Ola">
   <div class="rzad" style="margin-top:14px"><button class="btn g" id="bSolo">▶ Graj sam</button><button class="btn z" id="bPokoj">👥 Gra z innymi</button></div>
   <p class="m" id="rekord" style="margin-top:10px"></p>
+  <div class="qrtel" id="qrTel" hidden><img id="qrTelImg" alt="Kod QR do gry na telefonie"><div><b>📱 Zagraj telefonem</b><br><small id="qrTelOpis"></small></div></div>
 </div></div>
 
 <!-- poczekalnia gry zespołowej -->
@@ -145,7 +148,7 @@ const cv = $("#gra"), g = cv.getContext("2d");
 let W = 0, H = 0, D = 1, M = 0;   // M = min(W,H) – skala obiektów
 function rozmiar() { D = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; M = Math.min(W, H); cv.width = W * D; cv.height = H * D; g.setTransform(D, 0, 0, D, 0, 0); }
 addEventListener("resize", rozmiar); rozmiar();
-let ster = localStorage.getItem("prezenty-ster") || (matchMedia("(pointer: coarse)").matches ? "ar" : "mysz");
+let ster = ["ar", "dlonie", "mysz"].includes(qp.get("ster")) ? qp.get("ster") : localStorage.getItem("prezenty-ster") || (matchMedia("(pointer: coarse)").matches ? "ar" : "mysz");
 let gra = null;            // { poz, plan, i, aktywne: [], pkt, zlapane, combo, t0, koniec, ... }
 let workX = 0.5;           // pozycja worka (0..1 szerokości) – mysz / dotyk / dłonie
 let yaw = 0, yaw0 = null, gamma = 0, maOrientacje = false;
@@ -422,11 +425,19 @@ function rysujLobby() {
   const lc = laczne(); $("#rankLaczny").innerHTML = lc.length ? `<h2>Ranking łączny</h2>${tabelaGraczy(lc)}${tabelaDruzyn(lc)}` : "";
 }
 
+/* kod QR: szybkie otwarcie gry na telefonie (pokazywany na komputerze) */
+function kodTelefonu() {
+  const el = $("#qrTel"); if (matchMedia("(pointer: coarse)").matches || POKOJ) { el.hidden = true; return; }
+  const u = new URL(location.href); u.search = "?ster=ar"; u.hash = "";
+  if (!$("#qrTelImg").src) { try { const q = qrcode(0, "M"); q.addData(u.href); q.make(); $("#qrTelImg").src = q.createDataURL(4, 2); } catch { el.hidden = true; return; } }
+  el.hidden = false; $("#qrTelOpis").textContent = ster === "ar" ? "Tryb AR działa na telefonie – zeskanuj kod aparatem, gra otworzy się od razu z ruchem telefonu." : "Zeskanuj kod aparatem telefonu – gra otworzy się od razu w trybie AR (ruch telefonem).";
+}
 /* ================= ekran startowy ================= */
 function opisSter() {
   $$("#sterowanie .btn").forEach(b => b.classList.toggle("wyb", b.dataset.s === ster));
   $("#opisSter").textContent = { ar: "Telefon lub tablet w dłoniach, kamera pokazuje Twoje otoczenie. Obracaj się i przechylaj urządzenie – worek na środku ekranu łapie prezenty spadające wokół Ciebie.", dlonie: "Kamera laptopa widzi Twoją dłoń – przesuwaj ją w lewo i w prawo, a worek pójdzie za nią.", mysz: "Worek podąża za myszą albo za palcem na ekranie." }[ster];
   try { localStorage.setItem("prezenty-ster", ster); } catch {}
+  kodTelefonu(); $("#qrTel").classList.toggle("mocno", ster === "ar");
 }
 function pokazStart() {
   $("#eStart").hidden = false; opisSter();
