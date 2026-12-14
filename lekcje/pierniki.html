@@ -46,6 +46,16 @@
   #podglad { position: fixed; left: 12px; bottom: 12px; width: 180px; border-radius: 12px; transform: scaleX(-1); z-index: 7; opacity: .85; box-shadow: 0 4px 16px #0007; border: 2px solid #fffaf0; }
   #pomocDlonie { position: fixed; left: 204px; bottom: 12px; z-index: 7; background: #3a2414e6; color: #fff; border-radius: 12px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; max-width: 330px; }
   .klik { transform: scale(.94); box-shadow: 0 0 0 4px #ffd23f !important; }
+  /* tryb dłoni: gest jest mniej dokładny niż mysz – większe cele i podświetlenie tego, co jest pod dłonią */
+  body.dlonie #uklad { grid-template-columns: 170px minmax(0, 1fr) 430px; }
+  body.dlonie .zakl button { padding: 12px 2px; font-size: 14px; min-height: 86px; } body.dlonie .zakl button span { font-size: 32px; }
+  body.dlonie .kolory { gap: 12px; } body.dlonie .kol { width: 68px; height: 68px; border-width: 4px; }
+  body.dlonie .opcje { gap: 10px; } body.dlonie .op { min-height: 84px; font-size: 14px; padding: 8px; } body.dlonie .op canvas { width: 62px; height: 62px; }
+  body.dlonie .grub button { min-height: 64px; font-size: 15px; } body.dlonie .akcje .btn { min-height: 64px; font-size: 14px; }
+  body.dlonie .sekcja p { font-size: 13.5px; } body.dlonie header .btn, body.dlonie header a { padding: 14px 18px; font-size: 15px; }
+  body.dlonie .ks canvas { width: 104px; height: 104px; } body.dlonie .ks { font-size: 14px; }
+  body.dlonie input[type=range] { height: 44px; } body.dlonie label.suw { font-size: 14px; }
+  .nad { outline: 4px solid #ffd23f; outline-offset: 2px; }
   #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #3a2414ee; color: #fff; padding: 9px 16px; border-radius: 14px; font-weight: 600; z-index: 9; opacity: 0; transition: opacity .3s; pointer-events: none; }
   @media (max-width: 900px) {
     html, body { overflow: auto; height: auto; }
@@ -86,7 +96,7 @@
     <div class="sekcja" data-p="ozdoba" hidden>
       <p>Ozdoby – dotknij piernika, aby położyć. Przeciągnij, aby ułożyć rządek.</p>
       <div class="opcje" id="oOzdoba"></div>
-      <label class="suw" style="margin-top:10px">mała <input type="range" id="rozmiar" min="60" max="180" value="100"> duża</label>
+      <label class="suw" style="margin-top:10px">mała <input type="range" id="rozmiar" min="60" max="220" value="100"> duża</label>
     </div>
     <div class="akcje"><button class="btn" id="bNowy">🍪 Nowy piernik</button><button class="btn" id="bWyczysc">🧽 Zdejmij ozdoby</button></div>
   </aside>
@@ -409,30 +419,49 @@ async function wlaczDlonie() {
     const D = await import("../dlonie.js?v=28");
     if (!window.__symulacjaDloni) { strumien = await D.kamera($("#podglad")); $("#podglad").hidden = false; }
     rozmiarNakl(); nakl.hidden = false; dlonieAktywne = true; $("#pomocDlonie").hidden = false;
+    document.body.classList.add("dlonie"); trybDloni(true);
     sterDlonie = await D.uruchomDlonie({ video: $("#podglad"), onRamka: (dl, t) => ramkaDloni(dl, t, D), symulacja: window.__symulacjaDloni || null });
     b.textContent = "✋ Wyłącz dłonie"; toast("Szczypnij kciukiem i palcem wskazującym, żeby zdobić 👌");
   } catch (e) { console.warn(e); toast("Nie udało się włączyć kamery – sprawdź zgodę w przeglądarce"); b.textContent = "✋ Sterowanie dłońmi"; dlonieAktywne = false; }
   b.disabled = false;
 }
+let przedDlonmi = null;
+function trybDloni(wl) {   // gest jest mniej precyzyjny: większe ozdoby i grubszy lukier; po wyłączeniu – poprzednie ustawienia
+  if (wl) { przedDlonmi = { roz: $("#rozmiar").value, gr: S.grub, ge: $("#gestosc").value };
+    $("#rozmiar").value = Math.max(+$("#rozmiar").value, 150); $("#gestosc").value = Math.max(+$("#gestosc").value, 9); if (S.grub < 14) $$(".grub button")[2].click(); }
+  else if (przedDlonmi) { $("#rozmiar").value = przedDlonmi.roz; $("#gestosc").value = przedDlonmi.ge; $$(".grub button").find(b => +b.dataset.g === przedDlonmi.gr)?.click(); }
+  requestAnimationFrame(() => { rozmiar(); rozmiarNakl(); });   // szerszy panel = inny rozmiar płótna
+}
 function wylaczDlonie() {
   sterDlonie?.stop(); sterDlonie = null; strumien?.getTracks().forEach(t => t.stop()); strumien = null; dlonieAktywne = false;
   nakl.hidden = true; $("#podglad").hidden = true; $("#pomocDlonie").hidden = true; $("#bDlonie").textContent = "✋ Sterowanie dłońmi"; $("#kursor").style.display = "none";
+  document.body.classList.remove("dlonie"); trybDloni(false); nadPoprz.forEach(e => e.classList.remove("nad")); nadPoprz = new Set();
   for (const s of Object.keys(reka)) { if (reka[s].tryb === "rysuje") koniec(); delete reka[s]; }
 }
+const CELE = "button:not(:disabled), .kol, .op, .ks, a, input[type=range]";
+let nadPoprz = new Set();
+function celPod(x, y) {   // element pod dłonią albo najbliższy w promieniu ok. 45 px (przyciąganie – rekompensuje drżenie dłoni)
+  const e = document.elementFromPoint(x, y)?.closest(CELE); if (e && !e.closest("#srodek")) return e;
+  let best = null, bd = 45;
+  for (const el of document.querySelectorAll(CELE)) { if (el.closest("[hidden]") || el.closest("#srodek")) continue; const b = el.getBoundingClientRect(); if (!b.width) continue;
+    const dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom), dd = Math.hypot(dx, dy); if (dd < bd) { bd = dd; best = el; } }
+  return best;
+}
 function ramkaDloni(dlonie, teraz, D) {
-  gn.clearRect(0, 0, innerWidth, innerHeight);
+  gn.clearRect(0, 0, innerWidth, innerHeight); const nad = new Set();
   const r = plotno.getBoundingClientRect();
   for (const d of dlonie) {
     const c = { x: d.chwyt.x * innerWidth, y: d.chwyt.y * innerHeight }, Rk = reka[d.strona] || (reka[d.strona] = { tryb: null, v: 0 });
     const naPlotnie = c.x >= r.left && c.x <= r.right && c.y >= r.top && c.y <= r.bottom, sc = [(c.x - r.left) / r.width * N, (c.y - r.top) / r.height * N];
-    const el = naPlotnie ? null : document.elementFromPoint(c.x, c.y)?.closest("button, .kol, .op, .ks, a, input[type=range]");
+    const el = naPlotnie ? null : celPod(c.x, c.y);
+    if (el) nad.add(el);
     if (d.szczypie && !Rk.tryb) {
       if (naPlotnie && !Object.values(reka).some(q => q.tryb === "rysuje")) { Rk.tryb = "rysuje"; start(...sc); }
       else if (el?.matches("input[type=range]")) Rk.tryb = "suwak";
       else if (el) { Rk.tryb = "klik"; el.classList.add("klik"); setTimeout(() => el.classList.remove("klik"), 160); el.click(); }
       else Rk.tryb = "nic";
-    } else if (d.szczypie && Rk.tryb === "rysuje") ruch(...sc);
-    else if (!d.szczypie && Rk.tryb) { if (Rk.tryb === "rysuje") koniec(); Rk.tryb = null; }
+    } else if (d.szczypie && Rk.tryb === "rysuje") { const g = Rk.gl ? [Rk.gl[0] * 0.55 + sc[0] * 0.45, Rk.gl[1] * 0.55 + sc[1] * 0.45] : sc; Rk.gl = g; ruch(...g); }
+    else if (!d.szczypie && Rk.tryb) { if (Rk.tryb === "rysuje") koniec(); Rk.tryb = null; Rk.gl = null; }
     if (Rk.tryb === "suwak") { const s = document.elementFromPoint(c.x, c.y)?.closest("input[type=range]") || Rk.suwak; if (s) { Rk.suwak = s; const b = s.getBoundingClientRect(), t = Math.max(0, Math.min(1, (c.x - b.left) / b.width)); s.value = +s.min + t * (+s.max - +s.min); s.dispatchEvent(new Event("input")); } }
     if (Rk.tryb !== "suwak") Rk.suwak = null;
     // ✌️ przytrzymane ok. 0,8 s = cofnij
@@ -442,6 +471,7 @@ function ramkaDloni(dlonie, teraz, D) {
   }
   for (const s of Object.keys(reka)) if (!dlonie.some(d => d.strona === s)) { if (reka[s].tryb === "rysuje") koniec(); delete reka[s]; }
   if (!dlonie.length) $("#kursor").style.display = "none";
+  for (const e of nadPoprz) if (!nad.has(e)) e.classList.remove("nad"); for (const e of nad) e.classList.add("nad"); nadPoprz = nad;
 }
 
 wczytajStan(); zbudujUI(); $("#bDlonie").onclick = wlaczDlonie;
