@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ubieranie choinki – Przewodnik AR</title>
+<script src="../wersja.js"></script>
+<style>
+  :root { --tlo: #123524; --panel: #fffaf0; --ink: #3a2414; --t2: #7a5a3f; --akc: #c0392b; --zloto: #e2b13c; --linia: #ead9bf; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; user-select: none; -webkit-user-select: none; }
+  body { background: radial-gradient(120% 90% at 50% 40%, #1f5136 0%, #123524 55%, #0b2116 100%); }
+  #snieg { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  #uklad { position: relative; z-index: 1; display: grid; grid-template-columns: 170px minmax(0, 1fr) 320px; grid-template-rows: auto minmax(0, 1fr); height: 100%; height: 100dvh; gap: 12px; padding: 12px; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; color: #fff; }
+  header h1 { margin: 0; font-size: 20px; flex: 1; text-shadow: 0 2px 6px #0007; }
+  header a, .btn { border: 0; border-radius: 12px; padding: 8px 13px; font: 700 13px system-ui; background: #fffaf0; color: var(--ink); cursor: pointer; text-decoration: none; box-shadow: 0 2px 8px #0004; display: inline-flex; align-items: center; gap: 6px; }
+  .btn.g { background: var(--akc); color: #fff; } .btn:active { transform: translateY(1px); }
+  .panel { background: var(--panel); border-radius: 18px; box-shadow: 0 8px 30px #0006; min-height: 0; overflow: auto; }
+  #ksztalty { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  #ksztalty h2, #narz h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--t2); margin: 2px 2px 4px; }
+  .ks { border: 2px solid transparent; background: #f6ead6; border-radius: 14px; padding: 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; font: 600 12px system-ui; color: var(--ink); }
+  .ks canvas { width: 130px; height: 130px; border-radius: 10px; } .ks.wyb { border-color: var(--akc); background: #fff; box-shadow: 0 0 0 3px #c0392b33; }
+  #srodek { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; }
+  #plotno { width: min(100%, 100cqh); aspect-ratio: 1; touch-action: none; cursor: crosshair; border-radius: 22px; box-shadow: 0 14px 40px #0008; }
+  #srodek { container-type: size; }
+  #kursor { position: absolute; pointer-events: none; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #0006; transform: translate(-50%, -50%); display: none; }
+  #narz { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .zakl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .zakl button { border: 2px solid var(--linia); background: #fff; border-radius: 12px; padding: 7px 2px; font: 700 12px system-ui; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .zakl button span { font-size: 22px; } .zakl button.wyb { border-color: var(--akc); background: #fff3ee; }
+  .sekcja { background: #fff; border: 1px solid var(--linia); border-radius: 14px; padding: 10px; }
+  .sekcja p { margin: 0 0 8px; color: var(--t2); font-size: 12.5px; }
+  .kolory { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kol { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #0003, inset 0 -6px 10px #0002, inset 0 4px 6px #fff8; cursor: pointer; }
+  .kol.wyb { box-shadow: 0 0 0 3px var(--akc), inset 0 -6px 10px #0002, inset 0 4px 6px #fff8; }
+  .opcje { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .op { border: 2px solid var(--linia); background: #fff; border-radius: 12px; padding: 6px; cursor: pointer; display: flex; align-items: center; gap: 8px; font: 600 12px system-ui; color: var(--ink); text-align: left; }
+  .op canvas { width: 40px; height: 40px; flex: none; } .op.wyb { border-color: var(--akc); background: #fff3ee; }
+  .grub { display: flex; gap: 6px; align-items: center; } .grub button { flex: 1; }
+  label.suw { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--t2); } label.suw input { flex: 1; }
+  .akcje { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: auto; }
+  .akcje .btn { justify-content: center; box-shadow: none; border: 2px solid var(--linia); }
+  .akcje .btn.g { border-color: var(--akc); }
+  #dlonieWarstwa { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8; }
+  #podglad { position: fixed; left: 12px; bottom: 12px; width: 180px; border-radius: 12px; transform: scaleX(-1); z-index: 7; opacity: .85; box-shadow: 0 4px 16px #0007; border: 2px solid #fffaf0; }
+  #pomocDlonie { position: fixed; left: 204px; bottom: 12px; z-index: 7; background: #3a2414e6; color: #fff; border-radius: 12px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; max-width: 330px; }
+  .klik { transform: scale(.94); box-shadow: 0 0 0 4px #ffd23f !important; }
+  /* tryb dłoni: gest jest mniej dokładny niż mysz – większe cele i podświetlenie tego, co jest pod dłonią */
+  body.dlonie #uklad { grid-template-columns: 180px minmax(0, 1fr) 440px; }
+  body.dlonie .zakl button { padding: 12px 2px; font-size: 14px; min-height: 86px; } body.dlonie .zakl button span { font-size: 32px; }
+  body.dlonie .kolory { gap: 12px; } body.dlonie .kol { width: 68px; height: 68px; border-width: 4px; }
+  body.dlonie .opcje { gap: 10px; } body.dlonie .op { min-height: 84px; font-size: 14px; padding: 8px; } body.dlonie .op canvas { width: 62px; height: 62px; }
+  body.dlonie .grub button { min-height: 64px; font-size: 15px; } body.dlonie .akcje .btn { min-height: 64px; font-size: 14px; }
+  body.dlonie .sekcja p { font-size: 13.5px; } body.dlonie header .btn, body.dlonie header a { padding: 14px 18px; font-size: 15px; }
+  body.dlonie .ks canvas { width: 140px; height: 140px; } body.dlonie .ks { font-size: 14px; }
+  body.dlonie input[type=range] { height: 44px; } body.dlonie label.suw { font-size: 14px; }
+  .nad { outline: 4px solid #ffd23f; outline-offset: 2px; }
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #3a2414ee; color: #fff; padding: 9px 16px; border-radius: 14px; font-weight: 600; z-index: 9; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  @media (max-width: 900px) {
+    html, body { overflow: auto; height: auto; }
+    #uklad { grid-template-columns: 1fr; grid-template-rows: auto auto auto auto; height: auto; }
+    #ksztalty { flex-direction: row; overflow-x: auto; } #ksztalty h2 { display: none; } .ks canvas { width: 64px; height: 64px; }
+    #srodek { container-type: normal; } #plotno { width: min(100%, 72vh); }
+    header h1 { font-size: 16px; } header { flex-wrap: wrap; }
+  }
+  .zakl { grid-template-columns: repeat(4, 1fr); }
+  #tryb { display: flex; gap: 6px; } #tryb button { flex: 1; }
+  #bLampki { width: 100%; justify-content: center; font-size: 15px; padding: 12px; } body.dlonie #bLampki { min-height: 70px; font-size: 17px; }
+</style>
+</head>
+<body>
+<canvas id="snieg"></canvas>
+<div id="uklad">
+  <header><a href="../">← Start</a><h1>🎄 Ubieranie choinki</h1><button class="btn" id="bDlonie" title="Steruj dłońmi przed kamerą">✋ Sterowanie dłońmi</button><button class="btn" id="bCofnij" title="Cofnij (Ctrl+Z)">↶ Cofnij</button><button class="btn g" id="bZapisz">📸 Zapisz zdjęcie</button></header>
+  <aside class="panel" id="ksztalty"><h2>Co ubieramy?</h2></aside>
+  <main id="srodek"><canvas id="plotno"></canvas><div id="kursor"></div></main>
+  <aside class="panel" id="narz">
+    <div class="zakl" id="zakl">
+      <button data-t="bombki" class="wyb"><span>🔴</span>Bombki</button>
+      <button data-t="lancuchy"><span>📿</span>Łańcuchy</button>
+      <button data-t="lampki"><span>💡</span>Lampki</button>
+      <button data-t="dodatki"><span>⭐</span>Dodatki</button>
+    </div>
+    <div class="sekcja" data-p="bombki lancuchy"><p>Kolor bombek, łańcuchów i girland</p><div class="kolory" id="kolory"></div></div>
+    <div class="sekcja" data-p="bombki"><p>Bombki – dotknij gałązki, aby zawiesić.</p><div class="opcje" id="oBombki"></div></div>
+    <div class="sekcja" data-p="lancuchy" hidden><p>Łańcuchy i girlandy – przeciągnij po choince od jednego boku do drugiego.</p><div class="opcje" id="oLancuchy"></div></div>
+    <div class="sekcja" data-p="lampki" hidden><p>Lampki – przeciągnij, aby rozwiesić sznur. Potem naciśnij <b>duży włącznik</b> przy choince.</p><div class="opcje" id="oLampki"></div>
+      <div id="tryb" style="margin-top:10px"><button class="btn" data-m="stale">Stałe</button><button class="btn" data-m="migaja">Migają</button><button class="btn" data-m="fala">Fala</button></div></div>
+    <div class="sekcja" data-p="dodatki" hidden><p>Dodatki – dotknij, aby położyć. Gwiazdę połóż na czubku choinki.</p><div class="opcje" id="oDodatki"></div></div>
+    <div class="sekcja" data-p="bombki lancuchy lampki dodatki"><label class="suw">mniejsze <input type="range" id="rozmiar" min="70" max="200" value="100"> większe</label></div>
+    <button class="btn g" id="bLampki">💡 Włącz lampki</button>
+    <div class="akcje"><button class="btn" id="bWyczysc" style="grid-column:1/-1">🧽 Zdejmij wszystkie ozdoby</button></div>
+  </aside>
+</div>
+<div id="toast"></div>
+<canvas id="dlonieWarstwa" hidden></canvas>
+<video id="podglad" hidden muted playsinline></video>
+<div id="pomocDlonie" hidden><b>✋ Dłonie</b><span>👌 szczypta nad choinką – wieszasz bombki; przeciągnij, by rozwiesić łańcuch lub lampki</span><span>👌 szczypta nad włącznikiem – lampki świecą</span><span>✌️ przytrzymaj „V” – cofnij</span></div>
+<script>
+"use strict";
+/* ================= Ubieranie choinki i wieńca – własny rysunek (canvas 2D), bez zewnętrznych bibliotek ================= */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const N = 1000;
+const R = (a, b) => a + Math.random() * (b - a);
+function los(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+function zmien(h, k) { const [r, g, b] = rgb(h), f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return `rgb(${f(r)},${f(g)},${f(b)})`; }
+function rgba(h, a) { const [r, g, b] = rgb(h); return `rgba(${r},${g},${b},${a})`; }
+
+/* ================= sceny ================= */
+const PIETRA = [[110, 270, 120], [200, 400, 190], [310, 540, 255], [430, 680, 315], [560, 810, 360]];   // [góra, dół, pół szerokości dołu]
+function sylwetkaChoinki() {
+  const p = new Path2D(); p.moveTo(500, 95);
+  for (const [, y1, w] of PIETRA) { p.lineTo(500 + w, y1); p.quadraticCurveTo(500 + w * 0.55, y1 + 18, 500 + w * 0.42, y1 - 2); }
+  p.lineTo(500 + PIETRA[4][2] * 0.0, PIETRA[4][1] + 10);
+  for (let i = PIETRA.length - 1; i >= 0; i--) { const [, y1, w] = PIETRA[i]; p.lineTo(500 - w * 0.42, y1 - 2); p.quadraticCurveTo(500 - w * 0.55, y1 + 18, 500 - w, y1); }
+  p.closePath(); return p;
+}
+function obreczWienca() { const p = new Path2D(); p.arc(500, 420, 265, 0, Math.PI * 2); p.moveTo(500 + 135, 420); p.arc(500, 420, 135, 0, Math.PI * 2, true); return p; }
+
+function igly(g, rnd, n, punkt, kat, kolory, dl = [12, 24], gr = 2.4) {
+  g.lineCap = "round";
+  for (let i = 0; i < n; i++) { const [x, y, cien] = punkt(); if (x == null) continue; const a = kat(x, y) + (rnd() - 0.5) * 0.9, L = dl[0] + rnd() * (dl[1] - dl[0]);
+    g.strokeStyle = kolory[Math.floor(rnd() * kolory.length)]; g.globalAlpha = 0.55 + rnd() * 0.45 - cien * 0.35; g.lineWidth = gr * (0.7 + rnd() * 0.6);
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
+  g.globalAlpha = 1;
+}
+const ZIELENIE = ["#0f3d22", "#14512c", "#1b6236", "#237541", "#2c8a4c", "#1a5a33", "#3a9a5a"];
+
+function tloPokoju(g) {
+  // ściana z delikatnym wzorem, okno z nocnym niebem, podłoga z desek
+  const s = g.createLinearGradient(0, 0, 0, 780); s.addColorStop(0, "#efe3cf"); s.addColorStop(1, "#e2d2b8"); g.fillStyle = s; g.fillRect(0, 0, N, 780);
+  g.fillStyle = "rgba(160,120,80,.10)"; for (let y = 30; y < 760; y += 60) for (let x = (y / 60 % 2) * 40; x < N; x += 80) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
+  g.save(); g.fillStyle = "#cdb48f"; g.fillRect(40, 150, 230, 300); const n = g.createLinearGradient(0, 165, 0, 435); n.addColorStop(0, "#0b1a3a"); n.addColorStop(1, "#24406e"); g.fillStyle = n; g.fillRect(55, 165, 200, 270);
+  g.fillStyle = "#fff"; const r = los(7); for (let i = 0; i < 40; i++) { g.globalAlpha = 0.4 + r() * 0.6; g.beginPath(); g.arc(60 + r() * 190, 170 + r() * 260, r() * 2.2 + 0.6, 0, 7); g.fill(); }
+  g.globalAlpha = 1; g.fillStyle = "#cdb48f"; g.fillRect(150, 165, 10, 270); g.fillRect(55, 295, 200, 10); g.fillStyle = "#f4f6fb"; g.fillRect(55, 420, 200, 15); g.restore();
+  const p = g.createLinearGradient(0, 780, 0, N); p.addColorStop(0, "#7a4b2a"); p.addColorStop(1, "#4e2e18"); g.fillStyle = p; g.fillRect(0, 780, N, 220);
+  g.strokeStyle = "rgba(0,0,0,.18)"; g.lineWidth = 2; for (let y = 810; y < N; y += 38) { g.beginPath(); g.moveTo(0, y); g.lineTo(N, y); g.stroke(); }
+  for (let y = 780, k = 0; y < N; y += 38, k++) for (let x = (k % 2) * 120; x < N; x += 240) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 38); g.stroke(); }
+  g.fillStyle = "#f3eadb"; g.fillRect(0, 770, N, 14);
+  // dywan pod choinką
+  g.save(); g.fillStyle = "#9c2b2b"; g.beginPath(); g.ellipse(500, 905, 380, 70, 0, 0, 7); g.fill(); g.strokeStyle = "#e2b13c"; g.lineWidth = 5; g.beginPath(); g.ellipse(500, 905, 355, 60, 0, 0, 7); g.stroke(); g.restore();
+}
+function choinka(g) {
+  tloPokoju(g);
+  // stojak i pień
+  g.fillStyle = "#5a3418"; g.fillRect(476, 790, 48, 70);
+  const st = g.createLinearGradient(400, 0, 600, 0); st.addColorStop(0, "#8f1d1d"); st.addColorStop(0.5, "#c62828"); st.addColorStop(1, "#7a1414");
+  g.fillStyle = st; g.beginPath(); g.moveTo(405, 850); g.lineTo(595, 850); g.lineTo(575, 945); g.lineTo(425, 945); g.closePath(); g.fill();
+  g.fillStyle = "#e2b13c"; g.fillRect(400, 842, 200, 14); g.fillRect(420, 938, 160, 10);
+  // prezenty
+  prezent(g, 170, 830, 120, 95, "#2e7d32", "#e2b13c"); prezent(g, 270, 870, 90, 70, "#1e88e5", "#ffffff"); prezent(g, 650, 860, 100, 80, "#c62828", "#2e7d32");
+  // gałęzie: od tylnych (ciemnych) do przednich
+  const rnd = los(2024), P = sylwetkaChoinki();
+  g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 30; g.shadowOffsetY = 18; g.fillStyle = "#0e3a20"; g.fill(P); g.restore();
+  g.save(); g.clip(P);
+  PIETRA.forEach(([y0, y1, w], i) => {
+    const pkt = () => { const t = Math.sqrt(rnd()), y = y0 + (y1 - y0) * t, hw = w * t * (0.98 + rnd() * 0.04), x = 500 + (rnd() * 2 - 1) * hw; return [x, y, Math.max(0, 1 - t) * 0.6 + (1 - Math.abs(x - 500) / Math.max(1, hw)) * 0.2]; };
+    igly(g, rnd, 900 + i * 380, pkt, (x, y) => Math.atan2(28, x - 500) , ZIELENIE, [14, 30], 2.6);
+    // cień pod piętrem wyżej
+    const c = g.createLinearGradient(0, y0, 0, y0 + 60); c.addColorStop(0, "rgba(0,20,8,.45)"); c.addColorStop(1, "rgba(0,20,8,0)"); g.fillStyle = c; g.fillRect(0, y0, N, 60);
+  });
+  // oszronione końcówki
+  const rnd2 = los(77); g.strokeStyle = "rgba(235,245,240,.55)"; g.lineWidth = 2;
+  for (const [, y1, w] of PIETRA) for (let i = 0; i < 40; i++) { const t = rnd2(), x = 500 + (t * 2 - 1) * w * 0.98, y = y1 - 6 - rnd2() * 14; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (x > 500 ? 10 : -10), y + 6); g.stroke(); }
+  g.restore();
+}
+function prezent(g, x, y, w, h, k, wst) {
+  g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 12; g.shadowOffsetY = 6; const t = g.createLinearGradient(x, y, x + w, y + h); t.addColorStop(0, zmien(k, 0.15)); t.addColorStop(1, zmien(k, -0.25)); g.fillStyle = t; g.fillRect(x, y, w, h); g.restore();
+  g.fillStyle = wst; g.fillRect(x + w / 2 - 7, y, 14, h); g.fillRect(x, y + h * 0.35, w, 12);
+  g.beginPath(); g.ellipse(x + w / 2 - 16, y - 8, 18, 10, -0.4, 0, 7); g.ellipse(x + w / 2 + 16, y - 8, 18, 10, 0.4, 0, 7); g.fill();
+}
+function drzwi(g) {
+  const s = g.createLinearGradient(0, 0, N, 0); s.addColorStop(0, "#d9cbb3"); s.addColorStop(1, "#cbbb9f"); g.fillStyle = s; g.fillRect(0, 0, N, N);
+  g.strokeStyle = "rgba(120,90,60,.18)"; g.lineWidth = 3; for (let y = 0; y < N; y += 50) for (let x = (y / 50 % 2) * 60; x < N; x += 120) g.strokeRect(x, y, 120, 50);
+  g.fillStyle = "#efe6d6"; g.fillRect(190, 40, 620, 960); g.fillStyle = "#e2d6c1"; g.fillRect(190, 40, 620, 18);
+  const d = g.createLinearGradient(230, 0, 770, 0); d.addColorStop(0, "#5b1515"); d.addColorStop(0.5, "#7d1f1f"); d.addColorStop(1, "#511212"); g.fillStyle = d; g.fillRect(230, 80, 540, 920);
+  g.strokeStyle = "rgba(0,0,0,.28)"; g.lineWidth = 6; for (const [x, y, w, h] of [[275, 120, 200, 300], [525, 120, 200, 300], [275, 470, 200, 470], [525, 470, 200, 470]]) { g.strokeRect(x, y, w, h); g.strokeStyle = "rgba(255,255,255,.08)"; g.strokeRect(x + 6, y + 6, w - 12, h - 12); g.strokeStyle = "rgba(0,0,0,.28)"; }
+  const k = g.createRadialGradient(715, 600, 2, 720, 605, 22); k.addColorStop(0, "#fff3c4"); k.addColorStop(0.5, "#d4a62a"); k.addColorStop(1, "#7a5a10"); g.fillStyle = k; g.beginPath(); g.arc(720, 605, 20, 0, 7); g.fill();
+  g.fillStyle = "#3d2a1a"; g.fillRect(140, 960, 720, 40);
+  // wstążka do zawieszenia
+  g.fillStyle = "#b71c1c"; g.fillRect(488, 40, 24, 130);
+  // wieniec: igliwie wokół obręczy
+  const rnd = los(99), P = obreczWienca();
+  g.save(); g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = 26; g.shadowOffsetY = 14; g.fillStyle = "#0e3a20"; g.fill(P, "evenodd"); g.restore();
+  g.save(); g.clip(P, "evenodd");
+  const pkt = () => { const a = rnd() * Math.PI * 2, r = 135 + rnd() * 130; return [500 + Math.cos(a) * r, 420 + Math.sin(a) * r, Math.abs(r - 200) / 130 * 0.8]; };
+  igly(g, rnd, 5200, pkt, (x, y) => Math.atan2(y - 420, x - 500) + Math.PI / 2 * (rnd() > 0.5 ? 1 : -1) * 0.8, ZIELENIE, [14, 30], 2.6);
+  g.restore();
+  // jasny kontur obręczy
+  g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 4; g.beginPath(); g.arc(500, 420, 200, Math.PI * 1.1, Math.PI * 1.6); g.stroke();
+}
+const SCENY = {
+  choinka: { nazwa: "Choinka", rysuj: choinka, P: sylwetkaChoinki, regula: "nonzero", wl: { x: 860, y: 900, r: 66, podloga: true } },
+  wieniec: { nazwa: "Wieniec na drzwi", rysuj: drzwi, P: obreczWienca, regula: "evenodd", wl: { x: 900, y: 520, r: 50, podloga: false } },
+};
+
+/* ================= ozdoby ================= */
+const KOLORY = [["#c62828", "czerwony"], ["#e2b13c", "złoty"], ["#cfd6de", "srebrny"], ["#1565c0", "niebieski"], ["#2e7d32", "zielony"], ["#ad1457", "malinowy"], ["#6a1b9a", "fioletowy"], ["#fafafa", "biały"]];
+const BOMBKI = { klasyczna: "Błyszcząca", matowa: "Matowa", brokat: "Brokatowa", paski: "W paski", sopel: "Sopel", serce: "Serce" };
+const LANCUCHY = {
+  koraliki: { nazwa: "Koraliki", krok: 15 }, lameta: { nazwa: "Złota lameta", krok: 6 }, papier: { nazwa: "Papierowy", krok: 22 }, perly: { nazwa: "Perłowy", krok: 13 },
+  wstazka: { nazwa: "Girlanda – wstążka", krok: 8 }, gwiazdki: { nazwa: "Girlanda gwiazdek", krok: 36 }, serduszka: { nazwa: "Girlanda serduszek", krok: 36 }, cukrowa: { nazwa: "Sznur cukrowy", krok: 7 },
+};
+const LAMPKI = { kolorowe: { nazwa: "Kolorowe", kol: ["#ff3b30", "#ffcc00", "#34c759", "#0a84ff", "#ff2d92"] }, cieple: { nazwa: "Ciepłe białe", kol: ["#ffe7b0"] }, zlote: { nazwa: "Złote", kol: ["#ffc14d"] }, niebieskie: { nazwa: "Lodowe", kol: ["#8fd3ff", "#e8f6ff"] } };
+const DODATKI = { gwiazda: { nazwa: "Gwiazda na czubek", r: 60 }, kokarda: { nazwa: "Kokarda", r: 40 }, laska: { nazwa: "Laska cukrowa", r: 38 }, szyszka: { nazwa: "Szyszka", r: 30 }, dzwonek: { nazwa: "Dzwoneczek", r: 30 }, ptaszek: { nazwa: "Ptaszek", r: 30 } };
+
+function bombka(g, o) {
+  const { x, y, r, kol, k } = o;
+  // zawieszka
+  g.strokeStyle = "rgba(220,190,110,.9)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y - r - r * 0.25); g.quadraticCurveTo(x + r * 0.2, y - r * 1.55, x, y - r * 1.7); g.stroke();
+  const zak = () => { const t = g.createLinearGradient(x - r * 0.25, 0, x + r * 0.25, 0); t.addColorStop(0, "#8a6a1a"); t.addColorStop(0.5, "#f6dc8a"); t.addColorStop(1, "#8a6a1a"); g.fillStyle = t; g.fillRect(x - r * 0.22, y - r * (k === "sopel" ? 1.02 : 1.12), r * 0.44, r * 0.25); };
+  g.save(); g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = r * 0.5; g.shadowOffsetY = r * 0.25;
+  const t = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.08, x, y, r * 1.05);
+  if (k === "matowa") { t.addColorStop(0, zmien(kol, 0.3)); t.addColorStop(1, zmien(kol, -0.35)); } else { t.addColorStop(0, zmien(kol, 0.75)); t.addColorStop(0.35, kol); t.addColorStop(1, zmien(kol, -0.55)); }
+  g.fillStyle = t; g.beginPath();
+  if (k === "sopel") { g.moveTo(x - r * 0.5, y - r * 0.9); g.quadraticCurveTo(x - r * 0.75, y + r * 0.2, x, y + r * 1.6); g.quadraticCurveTo(x + r * 0.75, y + r * 0.2, x + r * 0.5, y - r * 0.9); g.closePath(); }
+  else if (k === "serce") { g.moveTo(x, y + r * 0.95); g.bezierCurveTo(x - r * 1.5, y - r * 0.1, x - r * 0.7, y - r * 1.25, x, y - r * 0.45); g.bezierCurveTo(x + r * 0.7, y - r * 1.25, x + r * 1.5, y - r * 0.1, x, y + r * 0.95); }
+  else g.arc(x, y, r, 0, Math.PI * 2);
+  g.fill(); g.restore();
+  g.save(); g.clip();
+  if (k === "paski") { g.fillStyle = rgba("#ffffff", 0.75); for (const dy of [-0.35, 0.05, 0.45]) g.fillRect(x - r, y + dy * r, r * 2, r * 0.14); }
+  if (k === "brokat") { const rn = los(Math.round(x * 7 + y)); for (let i = 0; i < 40; i++) { g.fillStyle = rn() > 0.5 ? "rgba(255,255,255,.9)" : "rgba(255,230,150,.85)"; g.beginPath(); g.arc(x + (rn() * 2 - 1) * r, y + (rn() * 2 - 1) * r, rn() * 1.8 + 0.6, 0, 7); g.fill(); } }
+  g.restore();
+  if (k !== "matowa") { g.fillStyle = "rgba(255,255,255,.85)"; g.beginPath(); g.ellipse(x - r * 0.38, y - r * 0.42, r * 0.2, r * 0.12, -0.6, 0, 7); g.fill(); }
+  zak();
+}
+function gwiazdaP(cx, cy, n, ro, ri) { const p = new Path2D(); for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, r = i % 2 ? ri : ro; i ? p.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : p.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } p.closePath(); return p; }
+function dodatek(g, o) {
+  const { x, y, r, k } = o; g.save(); g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = r * 0.35; g.shadowOffsetY = r * 0.18;
+  if (k === "gwiazda") { const t = g.createRadialGradient(x - r * 0.2, y - r * 0.3, r * 0.1, x, y, r); t.addColorStop(0, "#fff6c8"); t.addColorStop(0.5, "#f2c037"); t.addColorStop(1, "#a37410"); g.fillStyle = t; g.fill(gwiazdaP(x, y, 5, r, r * 0.45)); g.shadowColor = "transparent"; g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 2; g.stroke(gwiazdaP(x, y, 5, r * 0.7, r * 0.3)); }
+  else if (k === "kokarda") { g.fillStyle = "#c62828"; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + s * r * 1.4, y - r * 0.9, x + s * r * 1.5, y + r * 0.6, x, y); g.fill(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * r * 0.55, y + r * 1.3); g.lineTo(x + s * r * 0.2, y + r * 1.2); g.closePath(); g.fill(); }
+    g.shadowColor = "transparent"; g.fillStyle = "#9a1b1b"; g.beginPath(); g.arc(x, y, r * 0.25, 0, 7); g.fill(); g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 3; g.beginPath(); g.moveTo(x - r * 0.9, y - r * 0.25); g.quadraticCurveTo(x - r * 0.5, y - r * 0.55, x - r * 0.2, y - r * 0.1); g.stroke(); }
+  else if (k === "laska") { g.lineCap = "round"; g.lineWidth = r * 0.34; g.strokeStyle = "#ffffff"; const sc = () => { g.beginPath(); g.moveTo(x, y + r); g.lineTo(x, y - r * 0.3); g.arc(x - r * 0.35, y - r * 0.3, r * 0.35, 0, Math.PI, true); }; sc(); g.stroke();
+    g.shadowColor = "transparent"; g.setLineDash([r * 0.18, r * 0.18]); g.strokeStyle = "#d32f2f"; g.lineWidth = r * 0.3; sc(); g.stroke(); g.setLineDash([]); }
+  else if (k === "szyszka") { g.fillStyle = "#6d4424"; g.beginPath(); g.ellipse(x, y, r * 0.6, r, 0, 0, 7); g.fill(); g.shadowColor = "transparent"; for (let i = 0; i < 6; i++) for (let j = -2; j <= 2; j++) { g.fillStyle = (i + j) % 2 ? "#8b5a2b" : "#a0693a"; g.beginPath(); g.ellipse(x + j * r * 0.2, y - r * 0.75 + i * r * 0.3, r * 0.14, r * 0.1, 0, 0, 7); g.fill(); } }
+  else if (k === "dzwonek") { const t = g.createLinearGradient(x - r, 0, x + r, 0); t.addColorStop(0, "#8a6a1a"); t.addColorStop(0.45, "#f6dc8a"); t.addColorStop(1, "#8a6a1a"); g.fillStyle = t; g.beginPath(); g.moveTo(x - r * 0.15, y - r); g.bezierCurveTo(x - r * 0.75, y - r * 0.8, x - r * 0.6, y + r * 0.2, x - r, y + r * 0.6); g.lineTo(x + r, y + r * 0.6); g.bezierCurveTo(x + r * 0.6, y + r * 0.2, x + r * 0.75, y - r * 0.8, x + r * 0.15, y - r); g.closePath(); g.fill(); g.beginPath(); g.arc(x, y + r * 0.72, r * 0.18, 0, 7); g.fill(); }
+  else if (k === "ptaszek") { g.fillStyle = "#c62828"; g.beginPath(); g.ellipse(x, y, r * 0.8, r * 0.5, -0.15, 0, 7); g.fill(); g.beginPath(); g.arc(x + r * 0.6, y - r * 0.35, r * 0.35, 0, 7); g.fill(); g.fillStyle = "#e2b13c"; g.beginPath(); g.moveTo(x + r * 0.92, y - r * 0.4); g.lineTo(x + r * 1.2, y - r * 0.3); g.lineTo(x + r * 0.92, y - r * 0.22); g.fill();
+    g.fillStyle = "#8e1b1b"; g.beginPath(); g.moveTo(x - r * 0.6, y - r * 0.1); g.lineTo(x - r * 1.25, y - r * 0.45); g.lineTo(x - r * 1.1, y + r * 0.1); g.fill(); g.shadowColor = "transparent"; g.fillStyle = "#111"; g.beginPath(); g.arc(x + r * 0.7, y - r * 0.42, r * 0.07, 0, 7); g.fill(); }
+  g.restore();
+}
+/* łańcuchy i girlandy: ścieżka wygładzona i próbkowana co `krok` */
+function probkuj(pts, krok) {
+  if (pts.length < 2) return pts.slice(); const out = [pts[0]]; let zost = krok;
+  for (let i = 1; i < pts.length; i++) { let [ax, ay] = pts[i - 1]; const [bx, by] = pts[i]; let d = Math.hypot(bx - ax, by - ay);
+    while (d >= zost) { const t = zost / d; ax += (bx - ax) * t; ay += (by - ay) * t; out.push([ax, ay]); d = Math.hypot(bx - ax, by - ay); zost = krok; } zost -= d; }
+  return out;
+}
+function wygladz(pts) { if (pts.length < 3) return pts; const o = [pts[0]]; for (let i = 1; i < pts.length - 1; i++) o.push([(pts[i - 1][0] + pts[i][0] * 2 + pts[i + 1][0]) / 4, (pts[i - 1][1] + pts[i][1] * 2 + pts[i + 1][1]) / 4]); o.push(pts[pts.length - 1]); return o; }
+function lancuch(g, op) {
+  const L = LANCUCHY[op.k], pts = probkuj(wygladz(wygladz(op.pts)), L.krok * op.sk), kol = op.kol;
+  g.save(); g.lineCap = g.lineJoin = "round";
+  const linia = (w, s) => { g.beginPath(); op.pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.lineWidth = w; g.strokeStyle = s; g.stroke(); };
+  if (op.k === "koraliki" || op.k === "perly") { linia(1.2, "rgba(220,200,160,.6)"); pts.forEach(([x, y], i) => { const r = (op.k === "perly" ? 6 : 7) * op.sk, c = op.k === "perly" ? "#f7f3ea" : i % 2 ? kol : "#e2b13c";
+      const t = g.createRadialGradient(x - r * 0.35, y - r * 0.35, 0.5, x, y, r); t.addColorStop(0, "#fff"); t.addColorStop(0.4, c); t.addColorStop(1, zmien(c, -0.45)); g.fillStyle = t; g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 3; g.shadowOffsetY = 2; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }); }
+  else if (op.k === "lameta") { const rn = los(op.pts.length * 13 + 1); pts.forEach(([x, y]) => { for (let j = 0; j < 7; j++) { const a = rn() * Math.PI * 2, l = (8 + rn() * 9) * op.sk; g.strokeStyle = rn() > 0.3 ? kol : "#fff6c8"; g.globalAlpha = 0.6 + rn() * 0.4; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }); g.globalAlpha = 1; }
+  else if (op.k === "papier") { const kols = [kol, "#e2b13c", "#2e7d32", "#fafafa"]; pts.forEach(([x, y], i) => { const n = pts[Math.min(pts.length - 1, i + 1)], a = Math.atan2(n[1] - y, n[0] - x); g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = kols[i % kols.length]; g.lineWidth = 5 * op.sk; g.shadowColor = "rgba(0,0,0,.3)"; g.shadowBlur = 3;
+      g.beginPath(); i % 2 ? g.ellipse(0, 0, 13 * op.sk, 8 * op.sk, 0, 0, 7) : g.ellipse(0, 0, 13 * op.sk, 3 * op.sk, 0, 0, 7); g.stroke(); g.restore(); }); }
+  else if (op.k === "wstazka") { linia(15 * op.sk, zmien(kol, -0.3)); linia(10 * op.sk, kol); g.translate(-1.5, -2); linia(3 * op.sk, "rgba(255,255,255,.45)"); }
+  else if (op.k === "cukrowa") { linia(11 * op.sk, "#ffffff"); g.setLineDash([9 * op.sk, 9 * op.sk]); linia(9 * op.sk, kol === "#fafafa" ? "#c62828" : kol); g.setLineDash([]); g.translate(-1, -2); linia(2.5, "rgba(255,255,255,.5)"); }
+  else if (op.k === "gwiazdki" || op.k === "serduszka") { linia(1.4, "rgba(240,230,200,.8)"); pts.forEach(([x, y], i) => { const r = 13 * op.sk, c = i % 2 ? kol : "#e2b13c"; g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 4; g.shadowOffsetY = 2; g.fillStyle = c;
+      if (op.k === "gwiazdki") g.fill(gwiazdaP(x, y + r * 0.6, 5, r, r * 0.45)); else { g.beginPath(); const yy = y + r * 0.5; g.moveTo(x, yy + r * 0.9); g.bezierCurveTo(x - r * 1.4, yy - r * 0.1, x - r * 0.6, yy - r * 1.1, x, yy - r * 0.4); g.bezierCurveTo(x + r * 0.6, yy - r * 1.1, x + r * 1.4, yy - r * 0.1, x, yy + r * 0.9); g.fill(); } g.restore(); }); }
+  g.restore();
+}
+/* lampki: przewód + żarówki; gdy włączone – świecą na osobnej warstwie */
+function lampkiPozycje(op) { const pts = probkuj(wygladz(wygladz(op.pts)), 34 * op.sk), kol = LAMPKI[op.k].kol; return pts.map(([x, y], i) => ({ x, y, kol: kol[i % kol.length], f: (i * 2.399) % (Math.PI * 2) })); }
+function lampkiPrzewod(g, op) {
+  g.save(); g.lineCap = g.lineJoin = "round"; g.strokeStyle = "#16301e"; g.lineWidth = 2.4; g.beginPath(); wygladz(op.pts).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+  for (const b of lampkiPozycje(op)) { g.fillStyle = "#1d3b26"; g.fillRect(b.x - 3, b.y - 2, 6, 6); g.fillStyle = rgba(b.kol, 0.55); g.beginPath(); g.ellipse(b.x, b.y + 8 * op.sk, 4.5 * op.sk, 7 * op.sk, 0, 0, 7); g.fill();
+    g.fillStyle = "rgba(255,255,255,.45)"; g.beginPath(); g.ellipse(b.x - 1.5, b.y + 6 * op.sk, 1.3, 2.6, 0, 0, 7); g.fill(); }
+  g.restore();
+}
+function lampkiSwiatlo(g, op, t, tryb) {
+  for (const b of lampkiPozycje(op)) {
+    const j = tryb === "stale" ? 1 : tryb === "migaja" ? (Math.sin(t / 260 + b.f * 3) > -0.2 ? 1 : 0.25) : 0.55 + 0.45 * Math.sin(t / 420 - b.x / 90);
+    const r = 48 * op.sk, y = b.y + 8 * op.sk, gr = g.createRadialGradient(b.x, y, 0, b.x, y, r);
+    gr.addColorStop(0, rgba(b.kol, 1 * j)); gr.addColorStop(0.18, rgba(b.kol, 0.6 * j)); gr.addColorStop(0.5, rgba(b.kol, 0.14 * j)); gr.addColorStop(1, rgba(b.kol, 0));
+    g.fillStyle = gr; g.fillRect(b.x - r, y - r, r * 2, r * 2);
+    g.fillStyle = `rgba(255,255,255,${0.85 * j})`; g.beginPath(); g.ellipse(b.x, y, 3.6 * op.sk, 6 * op.sk, 0, 0, 7); g.fill();
+  }
+}
+
+/* ================= stan i warstwy ================= */
+const plotno = $("#plotno"), ctx = plotno.getContext("2d");
+const baza = document.createElement("canvas"), ozd = document.createElement("canvas");
+let S = { scena: "choinka", narz: "bombki", kol: "#c62828", bombka: "klasyczna", lancuch: "koraliki", lampki: "kolorowe", dodatek: "gwiazda", tryb: "fala", wlaczone: false, ops: [], biezacy: null };
+let P = SCENY.choinka.P(), skala = 1;
+function rozmiar() { const dpr = Math.min(2, devicePixelRatio || 1), r = plotno.getBoundingClientRect(), px = Math.max(300, Math.round(r.width * dpr)); for (const c of [plotno, baza, ozd]) c.width = c.height = px; skala = px / N; rysujBaze(); przebuduj(); }
+function rysujBaze() { const g = baza.getContext("2d"); g.setTransform(skala, 0, 0, skala, 0, 0); g.clearRect(0, 0, N, N); SCENY[S.scena].rysuj(g); }
+function wRegionie(x, y, zapas = 0) { ctx.save(); ctx.setTransform(skala, 0, 0, skala, 0, 0); const reg = SCENY[S.scena].regula; let w = ctx.isPointInPath(P, x * skala, y * skala, reg);
+  if (!w && zapas) for (const [dx, dy] of [[zapas, 0], [-zapas, 0], [0, zapas], [0, -zapas]]) if (ctx.isPointInPath(P, (x + dx) * skala, (y + dy) * skala, reg)) { w = true; break; } ctx.restore(); return w; }
+function rysujOp(g, op) {
+  if (op.t === "bombka") return bombka(g, op);
+  if (op.t === "dodatek") return dodatek(g, op);
+  if (op.t === "lancuch") return lancuch(g, op);
+  if (op.t === "lampki") return lampkiPrzewod(g, op);
+}
+function przebuduj() { const g = ozd.getContext("2d"); g.setTransform(skala, 0, 0, skala, 0, 0); g.clearRect(0, 0, N, N); S.ops.forEach(op => rysujOp(g, op)); odswiez(); }
+function wlacznik(g, t) {
+  const w = SCENY[S.scena].wl, on = S.wlaczone;
+  g.save();
+  if (w.podloga) { // przycisk nożny na podłodze + przewód do choinki
+    g.strokeStyle = "#1a1a1a"; g.lineWidth = 5; g.beginPath(); g.moveTo(w.x - w.r, w.y + 10); g.bezierCurveTo(740, 970, 650, 905, 590, 900); g.stroke();
+    g.shadowColor = "rgba(0,0,0,.5)"; g.shadowBlur = 16; g.shadowOffsetY = 8; g.fillStyle = "#2b2b2b"; g.beginPath(); g.ellipse(w.x, w.y + 10, w.r * 1.15, w.r * 0.62, 0, 0, 7); g.fill(); g.shadowColor = "transparent";
+    const t2 = g.createRadialGradient(w.x - 10, w.y - 14, 4, w.x, w.y, w.r); t2.addColorStop(0, on ? "#ff8a80" : "#ff6b6b"); t2.addColorStop(1, on ? "#8e0000" : "#9b1b1b"); g.fillStyle = t2; g.beginPath(); g.ellipse(w.x, w.y + (on ? 6 : 0), w.r * 0.85, w.r * 0.48, 0, 0, 7); g.fill();
+  } else { // włącznik na ścianie przy drzwiach
+    g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 10; g.shadowOffsetY = 4; g.fillStyle = "#f8f5ee"; g.beginPath(); g.roundRect(w.x - w.r, w.y - w.r * 1.4, w.r * 2, w.r * 2.8, 12); g.fill(); g.shadowColor = "transparent";
+    g.fillStyle = on ? "#ffd54f" : "#e0d9cc"; g.beginPath(); g.roundRect(w.x - w.r * 0.55, w.y - w.r * 0.95 + (on ? 0 : w.r * 0.55), w.r * 1.1, w.r * 1.35, 8); g.fill();
+  }
+  g.font = "800 20px system-ui, sans-serif"; g.textAlign = "center";
+  if (w.podloga) { g.fillStyle = "#fff"; g.font = "800 26px system-ui, sans-serif"; g.fillText("⏻", w.x, w.y + (on ? 14 : 8)); g.font = "800 19px system-ui, sans-serif"; const txt = on ? "LAMPKI WŁĄCZONE" : "WŁĄCZ LAMPKI", tw = g.measureText(txt).width + 24;
+    g.fillStyle = on ? "rgba(255,214,79,.95)" : "rgba(20,20,20,.75)"; g.beginPath(); g.roundRect(w.x - tw / 2, w.y + w.r * 0.75, tw, 30, 15); g.fill(); g.fillStyle = on ? "#3a2414" : "#fff"; g.fillText(txt, w.x, w.y + w.r * 0.75 + 21); }
+  else { g.fillStyle = "#3a2414"; g.fillText(on ? "WŁĄCZONE" : "WŁĄCZ", w.x, w.y + w.r * 1.95 + 8); }
+  if (!on && S.ops.some(o => o.t === "lampki")) { g.strokeStyle = `rgba(255,214,79,${0.45 + 0.45 * Math.sin(t / 300)})`; g.lineWidth = 5; g.beginPath(); g.ellipse(w.x, w.y + (w.podloga ? 6 : 0), w.r * (w.podloga ? 1.3 : 1.35), w.r * (w.podloga ? 0.78 : 1.7), 0, 0, 7); g.stroke(); }
+  g.restore();
+}
+let ramka = 0, petla = false;
+function odswiez() { if (!ramka) ramka = requestAnimationFrame(rysujKlatke); }
+function rysujKlatke(t) {
+  ramka = 0; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, plotno.width, plotno.height); ctx.drawImage(baza, 0, 0); ctx.drawImage(ozd, 0, 0);
+  ctx.setTransform(skala, 0, 0, skala, 0, 0);
+  if (S.biezacy) rysujOp(ctx, S.biezacy);
+  const lampki = S.ops.filter(o => o.t === "lampki");
+  if (S.wlaczone) { ctx.fillStyle = "rgba(6,10,28,.42)"; ctx.fillRect(0, 0, N, N); ctx.save(); ctx.globalCompositeOperation = "lighter"; lampki.forEach(op => lampkiSwiatlo(ctx, op, t, S.tryb)); if (S.biezacy?.t === "lampki") lampkiSwiatlo(ctx, S.biezacy, t, S.tryb); ctx.restore(); }
+  wlacznik(ctx, t);
+  ramka = requestAnimationFrame(rysujKlatke);   // włącznik pulsuje, lampki migają – płynna animacja
+}
+function zatwierdz(op) { S.ops.push(op); const g = ozd.getContext("2d"); g.setTransform(skala, 0, 0, skala, 0, 0); rysujOp(g, op); S.biezacy = null; zapiszStan(); }
+
+/* ================= wskaźnik (mysz, dotyk, dłonie) ================= */
+const naScene = e => { const r = plotno.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * N, (e.clientY - r.top) / r.height * N]; };
+let wcisniety = false;
+const rozmiarSk = () => +$("#rozmiar").value / 100;
+function przelacz() { S.wlaczone = !S.wlaczone; $("#bLampki").textContent = S.wlaczone ? "💡 Wyłącz lampki" : "💡 Włącz lampki"; $("#bLampki").classList.toggle("g", !S.wlaczone);
+  if (S.wlaczone && !S.ops.some(o => o.t === "lampki")) toast("Najpierw powieś lampki – zakładka 💡 Lampki"); else toast(S.wlaczone ? "Lampki świecą ✨" : "Lampki wyłączone"); }
+function start(x, y) {
+  const w = SCENY[S.scena].wl; if (Math.hypot(x - w.x, (y - w.y - (w.podloga ? 12 : 0)) * (w.podloga ? 1.4 : 0.75)) < w.r * 1.35) { przelacz(); return; }
+  wcisniety = true; const sk = rozmiarSk();
+  if (S.narz === "bombki") { if (wRegionie(x, y, 8)) zatwierdz({ t: "bombka", k: S.bombka, kol: S.kol, x, y, r: 26 * sk }); wcisniety = false; }
+  else if (S.narz === "dodatki") { if (wRegionie(x, y, 70)) zatwierdz({ t: "dodatek", k: S.dodatek, x, y, r: DODATKI[S.dodatek].r * sk }); wcisniety = false; }
+  else if (S.narz === "lancuchy") S.biezacy = { t: "lancuch", k: S.lancuch, kol: S.kol, sk: Math.max(0.8, sk), pts: [[x, y]] };
+  else if (S.narz === "lampki") S.biezacy = { t: "lampki", k: S.lampki, sk: Math.max(0.8, sk), pts: [[x, y]] };
+  odswiez();
+}
+function ruch(x, y) { if (!wcisniety || !S.biezacy) return; const p = S.biezacy.pts, z = p[p.length - 1]; if (Math.hypot(z[0] - x, z[1] - y) > 4) p.push([x, y]); }
+const koniec = () => { if (!wcisniety) return; wcisniety = false; const b = S.biezacy; if (!b) return; if (b.pts.length > 2) zatwierdz(b); else { S.biezacy = null; toast("Przeciągnij, aby zawiesić"); } };
+plotno.addEventListener("pointerdown", e => { plotno.setPointerCapture(e.pointerId); start(...naScene(e)); });
+plotno.addEventListener("pointermove", e => { pokazKursor(e); ruch(...naScene(e)); });
+plotno.addEventListener("pointerup", koniec); plotno.addEventListener("pointercancel", koniec);
+plotno.addEventListener("pointerleave", () => { $("#kursor").style.display = "none"; });
+function pokazKursor(e) {
+  if (dlonieAktywne && e.pointerType !== "dlon") return;
+  const k = $("#kursor"), r = plotno.getBoundingClientRect(), sr = $("#srodek").getBoundingClientRect(), s = r.width / N, sk = rozmiarSk();
+  const d = S.narz === "bombki" ? 52 * sk : S.narz === "dodatki" ? DODATKI[S.dodatek].r * 2 * sk : 22;
+  if (e.pointerType === "touch") { k.style.display = "none"; return; }
+  k.style.display = "block"; k.style.width = k.style.height = d * s + "px"; k.style.left = e.clientX - sr.left + "px"; k.style.top = e.clientY - sr.top + "px"; k.style.borderColor = S.narz === "bombki" ? S.kol : "#fff";
+}
+
+/* ================= interfejs ================= */
+function miniatura(c, rys, rozm = 40) { c.width = c.height = rozm * 2; const g = c.getContext("2d"); g.scale(c.width / 100, c.width / 100); rys(g); }
+function zbudujUI() {
+  for (const [id, sc] of Object.entries(SCENY)) {
+    const b = document.createElement("button"); b.className = "ks" + (id === S.scena ? " wyb" : ""); b.dataset.k = id; const c = document.createElement("canvas"); c.width = c.height = 184;
+    const g = c.getContext("2d"); g.scale(184 / N, 184 / N); sc.rysuj(g); b.append(c, sc.nazwa); $("#ksztalty").appendChild(b);
+    b.onclick = () => { if (id === S.scena) return; zapiszStan(); S.scena = id; P = sc.P(); wczytajOps(); $$(".ks").forEach(x => x.classList.toggle("wyb", x === b)); rysujBaze(); przebuduj(); };
+  }
+  KOLORY.forEach(([h, n]) => { const d = document.createElement("button"); d.className = "kol" + (S.kol === h ? " wyb" : ""); d.style.background = h; d.title = n; d.setAttribute("aria-label", n);
+    d.onclick = () => { S.kol = h; $$("#kolory .kol").forEach(x => x.classList.toggle("wyb", x === d)); }; $("#kolory").appendChild(d); });
+  const opcje = (el, slownik, klucz, rys) => { for (const [id, v] of Object.entries(slownik)) { const b = document.createElement("button"); b.className = "op" + (S[klucz] === id ? " wyb" : ""); const c = document.createElement("canvas");
+    miniatura(c, g => { g.fillStyle = "#1b6236"; g.beginPath(); g.arc(50, 50, 48, 0, 7); g.fill(); rys(g, id); }); b.append(c, typeof v === "string" ? v : v.nazwa);
+    b.onclick = () => { S[klucz] = id; el.querySelectorAll(".op").forEach(x => x.classList.toggle("wyb", x === b)); }; el.appendChild(b); } };
+  opcje($("#oBombki"), BOMBKI, "bombka", (g, id) => bombka(g, { k: id, kol: id === "brokat" ? "#1565c0" : id === "paski" ? "#c62828" : id === "sopel" ? "#cfd6de" : "#e2b13c", x: 50, y: id === "sopel" ? 42 : 58, r: 24 }));
+  opcje($("#oLancuchy"), LANCUCHY, "lancuch", (g, id) => lancuch(g, { k: id, kol: id === "lameta" ? "#e2b13c" : "#c62828", sk: 0.8, pts: Array.from({ length: 30 }, (_, i) => [10 + i * 2.8, 40 + Math.sin(i / 29 * Math.PI) * 22]) }));
+  opcje($("#oLampki"), LAMPKI, "lampki", (g, id) => { const op = { k: id, sk: 0.7, pts: Array.from({ length: 30 }, (_, i) => [10 + i * 2.8, 35 + Math.sin(i / 29 * Math.PI) * 25]) }; lampkiPrzewod(g, op); g.globalCompositeOperation = "lighter"; lampkiSwiatlo(g, op, 0, "stale"); });
+  opcje($("#oDodatki"), DODATKI, "dodatek", (g, id) => dodatek(g, { k: id, x: 50, y: 50, r: id === "gwiazda" ? 34 : 26 }));
+  $$("#zakl button").forEach(b => b.onclick = () => { S.narz = b.dataset.t; $$("#zakl button").forEach(x => x.classList.toggle("wyb", x === b)); $$(".sekcja[data-p]").forEach(s => s.hidden = !s.dataset.p.split(" ").includes(S.narz)); });
+  $$("#tryb button").forEach(b => { b.classList.toggle("g", b.dataset.m === S.tryb); b.onclick = () => { S.tryb = b.dataset.m; $$("#tryb button").forEach(x => x.classList.toggle("g", x === b)); if (!S.wlaczone) przelacz(); }; });
+  $("#bLampki").onclick = przelacz; $("#bCofnij").onclick = cofnij; $("#bZapisz").onclick = zapiszZdjecie;
+  $("#bWyczysc").onclick = () => { if (!S.ops.length) return; S.ops = []; przebuduj(); zapiszStan(); toast("Zdjęto wszystkie ozdoby"); };
+  addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); cofnij(); } });
+}
+function cofnij() { if (!S.ops.length) return; S.ops.pop(); przebuduj(); zapiszStan(); }
+function zapiszZdjecie() {
+  rysujKlatke(performance.now()); const c = document.createElement("canvas"); c.width = c.height = 1200; const g = c.getContext("2d");
+  const t = g.createRadialGradient(600, 560, 100, 600, 600, 850); t.addColorStop(0, "#1f5136"); t.addColorStop(1, "#0b2116"); g.fillStyle = t; g.fillRect(0, 0, 1200, 1200);
+  g.drawImage(plotno, 100, 60, 1000, 1000); g.fillStyle = "#fffaf0"; g.font = "700 38px system-ui, sans-serif"; g.textAlign = "center"; g.fillText(`${S.scena === "choinka" ? "Moja choinka" : "Mój wieniec"} 🎄 ` + new Date().toLocaleDateString("pl-PL"), 600, 1135);
+  c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `${S.scena}-${Date.now()}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); toast("Zapisano zdjęcie 📸"); }, "image/png");
+}
+let tt = 0; function toast(t) { const el = $("#toast"); el.textContent = t; el.style.opacity = 1; clearTimeout(tt); tt = setTimeout(() => el.style.opacity = 0, 1900); }
+let magazyn = {};
+function zapiszStan() { magazyn[S.scena] = S.ops; try { localStorage.setItem("choinka", JSON.stringify({ s: S.scena, m: magazyn })); } catch {} }
+function wczytajOps() { S.ops = (magazyn[S.scena] || []).slice(); }
+function wczytajStan() { try { const d = JSON.parse(localStorage.getItem("choinka") || "null"); if (d) { magazyn = d.m || {}; if (SCENY[d.s]) S.scena = d.s; } } catch {} P = SCENY[S.scena].P(); wczytajOps(); }
+
+/* śnieg w tle */
+(function snieg() {
+  const c = $("#snieg"), g = c.getContext("2d"); let W, H; const f = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: R(1, 3.2), v: R(0.02, 0.07), d: R(0, 6) }));
+  const roz = () => { W = c.width = innerWidth; H = c.height = innerHeight; }; roz(); addEventListener("resize", roz);
+  const ruch2 = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  (function klatka(t) { g.clearRect(0, 0, W, H); g.fillStyle = "rgba(255,255,255,.75)"; for (const p of f) { if (!ruch2) { p.y += p.v / 60; if (p.y > 1.02) p.y = -0.02; } const x = (p.x + Math.sin(t / 2500 + p.d) * 0.01) * W; g.beginPath(); g.arc(x, p.y * H, p.r, 0, 7); g.fill(); } requestAnimationFrame(klatka); })(0);
+})();
+
+/* ---------- sterowanie dłońmi (kamera + MediaPipe, jak w innych atrakcjach) ----------
+   👌 szczypta (kciuk + wskazujący) nad sceną = wieszaj bombki / prowadź łańcuch i lampki / włącz lampki; szczypta nad przyciskiem = kliknij;
+   szczypta na suwaku = przesuwaj; ✌️ „V” przytrzymane = cofnij. */
+let dlonieAktywne = false, sterDlonie = null, strumien = null;
+const KOL_D = { Prawa: [76, 201, 240], Lewa: [255, 140, 90] }, reka = {};
+const nakl = $("#dlonieWarstwa"), gn = nakl.getContext("2d");
+function rozmiarNakl() { const d = devicePixelRatio || 1; nakl.width = innerWidth * d; nakl.height = innerHeight * d; gn.setTransform(d, 0, 0, d, 0, 0); }
+addEventListener("resize", rozmiarNakl);
+async function wlaczDlonie() {
+  const b = $("#bDlonie");
+  if (dlonieAktywne) return wylaczDlonie();
+  b.textContent = "⏳ Uruchamiam kamerę…"; b.disabled = true;
+  try {
+    const D = await import("../dlonie.js?v=28");
+    if (!window.__symulacjaDloni) { strumien = await D.kamera($("#podglad")); $("#podglad").hidden = false; }
+    rozmiarNakl(); nakl.hidden = false; dlonieAktywne = true; $("#pomocDlonie").hidden = false;
+    document.body.classList.add("dlonie"); trybDloni(true);
+    sterDlonie = await D.uruchomDlonie({ video: $("#podglad"), onRamka: (dl, t) => ramkaDloni(dl, t, D), symulacja: window.__symulacjaDloni || null });
+    b.textContent = "✋ Wyłącz dłonie"; toast("Szczypnij kciukiem i palcem wskazującym, żeby zdobić 👌");
+  } catch (e) { console.warn(e); toast("Nie udało się włączyć kamery – sprawdź zgodę w przeglądarce"); b.textContent = "✋ Sterowanie dłońmi"; dlonieAktywne = false; }
+  b.disabled = false;
+}
+let przedDlonmi = null;
+function trybDloni(wl) {   // gest jest mniej precyzyjny: większe ozdoby; po wyłączeniu – poprzedni rozmiar
+  if (wl) { przedDlonmi = { roz: $("#rozmiar").value }; $("#rozmiar").value = Math.max(+$("#rozmiar").value, 140); }
+  else if (przedDlonmi) $("#rozmiar").value = przedDlonmi.roz;
+  requestAnimationFrame(() => { rozmiar(); rozmiarNakl(); });
+}
+function wylaczDlonie() {
+  sterDlonie?.stop(); sterDlonie = null; strumien?.getTracks().forEach(t => t.stop()); strumien = null; dlonieAktywne = false;
+  nakl.hidden = true; $("#podglad").hidden = true; $("#pomocDlonie").hidden = true; $("#bDlonie").textContent = "✋ Sterowanie dłońmi"; $("#kursor").style.display = "none";
+  document.body.classList.remove("dlonie"); trybDloni(false); nadPoprz.forEach(e => e.classList.remove("nad")); nadPoprz = new Set();
+  for (const s of Object.keys(reka)) { if (reka[s].tryb === "rysuje") koniec(); delete reka[s]; }
+}
+const CELE = "button:not(:disabled), .kol, .op, .ks, a, input[type=range]";
+let nadPoprz = new Set();
+function celPod(x, y) {   // element pod dłonią albo najbliższy w promieniu ok. 45 px (przyciąganie – rekompensuje drżenie dłoni)
+  const e = document.elementFromPoint(x, y)?.closest(CELE); if (e && !e.closest("#srodek")) return e;
+  let best = null, bd = 45;
+  for (const el of document.querySelectorAll(CELE)) { if (el.closest("[hidden]") || el.closest("#srodek")) continue; const b = el.getBoundingClientRect(); if (!b.width) continue;
+    const dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom), dd = Math.hypot(dx, dy); if (dd < bd) { bd = dd; best = el; } }
+  return best;
+}
+function ramkaDloni(dlonie, teraz, D) {
+  gn.clearRect(0, 0, innerWidth, innerHeight); const nad = new Set();
+  const r = plotno.getBoundingClientRect();
+  for (const d of dlonie) {
+    const c = { x: d.chwyt.x * innerWidth, y: d.chwyt.y * innerHeight }, Rk = reka[d.strona] || (reka[d.strona] = { tryb: null, v: 0 });
+    const naPlotnie = c.x >= r.left && c.x <= r.right && c.y >= r.top && c.y <= r.bottom, sc = [(c.x - r.left) / r.width * N, (c.y - r.top) / r.height * N];
+    const el = naPlotnie ? null : celPod(c.x, c.y);
+    if (el) nad.add(el);
+    if (d.szczypie && !Rk.tryb) {
+      if (naPlotnie && !Object.values(reka).some(q => q.tryb === "rysuje")) { Rk.tryb = "rysuje"; start(...sc); }
+      else if (el?.matches("input[type=range]")) Rk.tryb = "suwak";
+      else if (el) { Rk.tryb = "klik"; el.classList.add("klik"); setTimeout(() => el.classList.remove("klik"), 160); el.click(); }
+      else Rk.tryb = "nic";
+    } else if (d.szczypie && Rk.tryb === "rysuje") { const g = Rk.gl ? [Rk.gl[0] * 0.55 + sc[0] * 0.45, Rk.gl[1] * 0.55 + sc[1] * 0.45] : sc; Rk.gl = g; ruch(...g); }
+    else if (!d.szczypie && Rk.tryb) { if (Rk.tryb === "rysuje") koniec(); Rk.tryb = null; Rk.gl = null; }
+    if (Rk.tryb === "suwak") { const s = document.elementFromPoint(c.x, c.y)?.closest("input[type=range]") || Rk.suwak; if (s) { Rk.suwak = s; const b = s.getBoundingClientRect(), t = Math.max(0, Math.min(1, (c.x - b.left) / b.width)); s.value = +s.min + t * (+s.max - +s.min); s.dispatchEvent(new Event("input")); } }
+    if (Rk.tryb !== "suwak") Rk.suwak = null;
+    // ✌️ przytrzymane ok. 0,8 s = cofnij
+    if (d.gest === "Victory" && !d.szczypie) { if (!Rk.v) Rk.v = teraz; else if (teraz - Rk.v > 800) { cofnij(); toast("↶ Cofnięto"); Rk.v = teraz + 700; } } else Rk.v = 0;
+    if (naPlotnie) pokazKursor({ clientX: c.x, clientY: c.y, pointerType: "dlon" }); 
+    D.rysujDlon(gn, d.punkty.map(p => ({ x: p.x * innerWidth, y: p.y * innerHeight })), KOL_D[d.strona] || KOL_D.Prawa, { szczypie: d.szczypie, nadCzyms: naPlotnie || !!el });
+  }
+  for (const s of Object.keys(reka)) if (!dlonie.some(d => d.strona === s)) { if (reka[s].tryb === "rysuje") koniec(); delete reka[s]; }
+  if (!dlonie.length) $("#kursor").style.display = "none";
+  for (const e of nadPoprz) if (!nad.has(e)) e.classList.remove("nad"); for (const e of nad) e.classList.add("nad"); nadPoprz = nad;
+}
+
+
+wczytajStan(); zbudujUI(); $("#bDlonie").onclick = wlaczDlonie;
+new ResizeObserver(rozmiar).observe(plotno); rozmiar();
+window.__choinka = { S, przebuduj, przelacz, SCENY };
+</script>
+</body>
+</html>
