@@ -472,8 +472,8 @@ const id = new URLSearchParams(location.search).get("a");
 const found = id && ATRAKCJE.find(a => a.id === id);
 /* Panel główny pokazuje tylko wybrane atrakcje. Pozostałe są ukryte (nie usunięte) – działają pod swoimi adresami i kodami QR.
    Aby przywrócić atrakcję, dopisz jej adres do listy WIDOCZNE albo ustaw POKAZ_WSZYSTKO = true. */
-const POKAZ_WSZYSTKO = true;
-const WIDOCZNE = ["dyrygent.html", "lekcje/szkielet.html", "lekcje/dzwig.html", "lekcje/pierniki.html", "lekcje/choinka.html", "lekcje/prezenty.html", "lekcje/robot.html", "lekcje/robo-worek.html"];
+const POKAZ_WSZYSTKO = false;
+const WIDOCZNE = ["lekcje/pierniki.html", "lekcje/choinka.html", "lekcje/prezenty.html"];
 function ograniczPanel() {
   if (POKAZ_WSZYSTKO) return;
   const w = document.querySelector(".wrap"); if (!w) return;
